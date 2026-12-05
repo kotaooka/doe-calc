@@ -1,5 +1,3 @@
-# SNS 用の画像 og.png（1200×630）を作る。python tools/make_og.py [太字フォント] [標準フォント]
-# 既定は Noto Sans CJK JP（.ttc の中の JP の字体を使う）。Pillow が必要
 import sys
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
@@ -12,7 +10,6 @@ TOP, BOT = (31, 96, 154), (26, 72, 120)
 WHITE, SUB, LINE, ORANGE, GREEN = (255, 255, 255), (214, 228, 242), (150, 185, 215), (255, 168, 120), (120, 210, 150)
 
 def font(path, size):
-    # .ttc の 0 番目は JP の字体
     return ImageFont.truetype(path, size, index=0)
 
 im = Image.new('RGB', (W, H))
@@ -34,13 +31,11 @@ for r, row in enumerate(chips):
         d.text((x + 20, 368 + r * 58), t, font=f, fill=WHITE)
         x += w + 14
 
-# 右側：要因効果図（3 因子 × 3 水準）
 x0, x1, y0, y1 = 730, 1120, 150, 470
 d.line([(x0, y1), (x1, y1)], fill=LINE, width=2)
 mean_y = (y0 + y1) / 2 + 10
 for x in range(x0, x1, 14):
     d.line([(x, mean_y), (x + 7, mean_y)], fill=LINE, width=2)
-# 凡例（グラフの上）
 for x in range(x1 - 170, x1 - 130, 14):
     d.line([(x, y0 - 24), (x + 7, y0 - 24)], fill=LINE, width=2)
 d.text((x1 - 122, y0 - 39), '全体の平均', font=font(REG, 22), fill=SUB)

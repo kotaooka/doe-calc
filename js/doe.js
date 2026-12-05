@@ -1,14 +1,7 @@
-// 実験計画法の計算（直交表・割り付け・SN比・分散分析・プーリング・推定）。外部ライブラリなし。Node でも読み込み可
-// 水準・列番号は内部ではすべて 0 始まり（画面では 1 始まりで表示する）
 (function (root) {
   'use strict';
   const S = typeof module !== 'undefined' && module.exports ? require('./stats.js') : root.CpkStats;
 
-  // =========================================================================
-  // 直交表（田口の標準形の列の並び）
-  // =========================================================================
-  // 2 水準系（L4・L8・L16）：列 j（1 始まり）を 2 進数で表したとき、ビット i が立っている基本列の和（mod 2）。
-  // 基本列 2^i は行番号の上位から i 番目のビットに対応する。このとき列 a と列 b の交互作用は列 a XOR b に現れる
   function twoLevel(k) {
     const N = 1 << k, rows = [];
     for (let r = 0; r < N; r++) {
@@ -22,7 +15,6 @@
     }
     return rows;
   }
-  // L9：列1 = a、列2 = b、列3 = a + b、列4 = 2a + b（mod 3）
   function l9() {
     const rows = [];
     for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) rows.push([a, b, (a + b) % 3, (2 * a + b) % 3]);
@@ -44,7 +36,6 @@
     L9: { rows: l9, note: '3水準4列' },
     L12: { rows: () => parse(L12), note: '2水準11列。交互作用は割り付けられない', partial: true },
     L16: { rows: () => twoLevel(4), note: '2水準15列' },
-    // 列1 と列2 の交互作用（自由度 2）はほかのどの列とも直交していて、列を使わずに求められる
     L18: { rows: () => parse(L18), note: '2水準1列 ＋ 3水準7列。交互作用は列1×列2だけ', partial: true, hidden: [[0, 1]] },
   };
   const ARRAY_NAMES = Object.keys(ARRAY_DEFS);
@@ -57,7 +48,6 @@
     const levels = [];
     for (let c = 0; c < nc; c++) levels.push(Math.max(...rows.map(r => r[c])) + 1);
     const a = { name, N: rows.length, nc, rows, levels, note: d.note, partial: !!d.partial, hidden: d.hidden || [] };
-    // 列の組 (i, j) の水準の組み合わせで値が決まってしまう列（＝その2列の交互作用が現れる列）
     a.det = [];
     for (let i = 0; i < nc; i++) {
       a.det.push([]);
@@ -80,13 +70,11 @@
     }
     return (cache[name] = a);
   }
-  // 列 i と列 j の交互作用の扱い：{ cols: [...] }（列に現れる）、{ hidden: true }（列を使わずに求まる）、null（求められない）
   function interCols(a, i, j) {
     if (a.hidden.some(([p, q]) => (p === i && q === j) || (p === j && q === i))) return { cols: [], hidden: true };
     const d = a.det[i][j];
     return d.length ? { cols: d.slice(), hidden: false } : null;
   }
-  // どの 2 列の組でも水準の組み合わせが同じ回数ずつ現れるか（直交性の確認。テスト用）
   function isOrthogonal(a) {
     for (let i = 0; i < a.nc; i++) for (let j = i + 1; j < a.nc; j++) {
       const cnt = new Map();
@@ -97,15 +85,10 @@
     return true;
   }
 
-  // =========================================================================
-  // 割り付け
-  // =========================================================================
-  // design = { array: 'L18', factors: [{ name, nlev (2|3), col: null|列(0始まり), dup: 0|1（擬水準で重複させる水準） }], inter: [[因子a, 因子b], …] }
-  // 戻り値 = { ok, cols: [因子ごとの列], pseudo: [因子ごとに擬水準か], inter: [{ a, b, cols, hidden }], errors, warnings, table }
   function canPlace(a, f, c) {
     const L = a.levels[c];
     if (f.nlev === L) return true;
-    if (f.nlev === 2 && L === 3) return true; // 擬水準法
+    if (f.nlev === 2 && L === 3) return true;
     return false;
   }
   function assign(design) {
@@ -138,15 +121,12 @@
     if (F.length > a.nc) errors.push(`因子が${a.nc}個を超えています（${a.name}の列数は${a.nc}）`);
     if (errors.length) return { ok: false, errors, warnings, array: a };
 
-    // 探索の順番：列を指定した因子 → 交互作用に関わる因子（多い順）→ 残り
     const nInter = F.map((_, i) => I.filter(([p, q]) => p === i || q === i).length);
     const order = F.map((_, i) => i).sort((x, y) => (F[y].col != null) - (F[x].col != null) || nInter[y] - nInter[x] || x - y);
-    // 各因子の候補の列（本来の水準数が合う列を先に、擬水準は後に）
     const cand = F.map((f, i) => {
       if (f.col != null) return [f.col];
       let cs = [];
       for (let c = 0; c < a.nc; c++) if (canPlace(a, f, c)) cs.push(c);
-      // 交互作用に関わる因子は擬水準にしない（交互作用の自由度・水準の対応が崩れるため）
       if (nInter[i]) cs = cs.filter(c => a.levels[c] === f.nlev);
       if (a.name === 'L18' && nInter[i]) cs = cs.filter(c => c === (f.nlev === 2 ? 0 : 1));
       return cs.sort((x, y) => (a.levels[x] !== f.nlev) - (a.levels[y] !== f.nlev) || x - y);
@@ -155,10 +135,9 @@
     if (errors.length) return { ok: false, errors, warnings, array: a };
 
     const colOf = new Array(F.length).fill(null);
-    const used = new Map(); // 列 → 使っているもの
+    const used = new Map();
     let steps = 0, found = null;
     function interOK(f) {
-      // 因子 f を置いたことで両方の因子がそろった交互作用の列が空いているか。戻り値：使う列の一覧（失敗なら null）
       const take = [];
       for (const [p, q] of I) {
         if (p !== f && q !== f) continue;
@@ -178,7 +157,6 @@
         colOf[f] = c; used.set(c, 'f' + f);
         const take = interOK(f);
         if (take) {
-          // 交互作用の列を使用中にして次の因子へ
           take.forEach(t => used.set(t, 'i'));
           dfs(k + 1);
           take.forEach(t => used.delete(t));
@@ -193,13 +171,11 @@
     }
     const inter = I.map(([p, q]) => ({ a: p, b: q, ...interCols(a, found[p], found[q]) }));
     const pseudo = F.map((f, i) => a.levels[found[i]] !== f.nlev);
-    // 列ごとの使い方と交絡の表
     const table = [];
     for (let c = 0; c < a.nc; c++) {
       const fi = found.indexOf(c);
       const it = inter.find(x => x.cols.includes(c));
       const row = { col: c, levels: a.levels[c], use: fi >= 0 ? 'factor' : it ? 'inter' : 'empty', factor: fi >= 0 ? fi : null, inter: it ? inter.indexOf(it) : null, alias: [] };
-      // 割り付けていない 2 因子の交互作用がこの列に現れるか
       for (let p = 0; p < F.length; p++) for (let q = p + 1; q < F.length; q++) {
         if (inter.some(x => (x.a === p && x.b === q) || (x.a === q && x.b === p))) continue;
         if (pseudo[p] || pseudo[q]) continue;
@@ -213,23 +189,16 @@
     return { ok: true, errors, warnings, array: a, cols: found, pseudo, inter, table };
   }
 
-  // 実験 r（0 始まり）での因子 f の水準（0 始まり）
   function levelOf(a, asg, F, f, r) {
     const v = a.rows[r][asg.cols[f]];
     if (!asg.pseudo[f]) return v;
-    return v < 2 ? v : (F[f].dup || 0); // 擬水準：列の水準3 を指定した水準に置き換える
+    return v < 2 ? v : (F[f].dup || 0);
   }
-  // 実験ごとの因子の水準の表（N 行 × 因子数）
   function runLevels(design, asg) {
     const a = asg.array;
     return a.rows.map((_, r) => design.factors.map((_, f) => levelOf(a, asg, design.factors, f, r)));
   }
 
-  // =========================================================================
-  // 特性値の指標（1 行分の値から）
-  // =========================================================================
-  // char: 'smaller'（望小）・'larger'（望大）・'nominal1'（望目タイプI）・'nominal2'（望目タイプII）
-  // metric: 'mean'（平均）・'sd'（標準偏差）・'sn'（SN比）・'sens'（感度）
   const log10 = Math.log10;
   function metricOf(y, metric, char) {
     const n = y.length;
@@ -247,7 +216,6 @@
       }
       return { v: mean };
     }
-    // SN比（db）
     if (char === 'smaller') {
       const q = y.reduce((s, v) => s + v * v, 0) / n;
       return q > 0 ? { v: -10 * log10(q) } : { err: 'すべて0のため望小特性のSN比を計算できません' };
@@ -262,9 +230,8 @@
       if (!(Sm - Ve > 0)) return { err: 'Sm ≦ VeのためSN比を計算できません（平均が0に近い・負の値を含む特性はタイプIIを使ってください）' };
       return { v: 10 * log10(((Sm - Ve) / n) / Ve) };
     }
-    return { v: -10 * log10(Ve) }; // nominal2
+    return { v: -10 * log10(Ve) };
   }
-  // 特性の種類ごとに使える指標
   function metricsFor(char, k) {
     const m = ['mean'];
     if (k >= 2) m.push('sd');
@@ -273,7 +240,6 @@
     return m;
   }
   const METRIC_LABEL = { mean: '平均', sd: '標準偏差', sn: 'SN比', sens: '感度' };
-  // 指標の良い向き：+1 大きいほど良い、−1 小さいほど良い、0 決まらない（目標値に合わせる）
   function goodDir(metric, char) {
     if (metric === 'sn') return 1;
     if (metric === 'sd') return -1;
@@ -281,10 +247,6 @@
     return 0;
   }
 
-  // =========================================================================
-  // 行列の小道具（最小二乗による推定と、その分散）
-  // =========================================================================
-  // 対称正定値行列の逆行列（ガウス・ジョルダン法、部分ピボット）
   function inverse(A) {
     const n = A.length, M = A.map((r, i) => r.concat(Array.from({ length: n }, (_, j) => (i === j ? 1 : 0))));
     for (let c = 0; c < n; c++) {
@@ -299,17 +261,12 @@
     return M.map(r => r.slice(n));
   }
 
-  // =========================================================================
-  // 分散分析
-  // =========================================================================
-  // 項の一覧：主効果（因子）と交互作用
   function termsOf(design, asg) {
     const F = design.factors;
     const terms = F.map((f, i) => ({ key: 'f' + i, type: 'main', f: i, label: f.name, df: f.nlev - 1 }));
     asg.inter.forEach((it, k) => terms.push({ key: 'i' + it.a + '-' + it.b, type: 'inter', a: it.a, b: it.b, label: `${F[it.a].name}×${F[it.b].name}`, df: (F[it.a].nlev - 1) * (F[it.b].nlev - 1) }));
     return terms;
   }
-  // 群ごとの合計から平方和：Σ T²/n − CT
   function groupSS(values, keys) {
     const m = new Map();
     let tot = 0;
@@ -319,8 +276,6 @@
     return s - tot * tot / values.length;
   }
 
-  // data: N 行 × k 列の数値。opts: { kind: 'repeat'|'noise', char, metric, pool: 項の key の配列（null なら候補を使う）, alpha }
-  // 戻り値：{ units, terms（S・df・V・F・p・寄与率・pooled）, ST, dfT, Se, dfe, Vp, dfp, …, errors, warnings }
   function analyze(design, asg, data, opts) {
     const a = asg.array, F = design.factors, N = a.N;
     const char = opts.char || 'nominal1', metric = opts.metric || 'mean', kind = opts.kind || 'repeat';
@@ -332,7 +287,6 @@
     }
     if (errors.length) return { errors };
     const lev = runLevels(design, asg);
-    // 解析する単位：繰り返しの平均は全データ、それ以外は行ごとの指標
     let units = [], unitRow = [];
     const raw = metric === 'mean' && kind === 'repeat' && k > 1;
     if (raw) {
@@ -359,7 +313,6 @@
     let Se = ST - terms.reduce((s, t) => s + t.S, 0);
     const dfe = dfT - terms.reduce((s, t) => s + t.df, 0);
     if (Math.abs(Se) < 1e-10 * (ST || 1)) Se = 0;
-    // 繰り返しの誤差（行の中のばらつき）と、それ以外（空き列など）の誤差
     let e2 = null;
     if (raw) {
       let s = 0;
@@ -369,7 +322,6 @@
     terms.forEach(t => { t.V = t.S / t.df; });
     const suggestion = suggestPool(terms, Se, dfe);
     const pool = new Set(opts.pool == null ? suggestion : opts.pool.filter(key => terms.some(t => t.key === key)));
-    // 交互作用がプールされずに残るなら、その主効果は推定に含める（主効果自体のプールは F 検定上の扱いだけ）
     const Sp = Se + terms.filter(t => pool.has(t.key)).reduce((s, t) => s + t.S, 0);
     const dfp = dfe + terms.filter(t => pool.has(t.key)).reduce((s, t) => s + t.df, 0);
     const Vp = dfp > 0 ? Sp / dfp : NaN;
@@ -386,7 +338,6 @@
     if (dfp === 0) warnings.push('誤差の自由度が0です。効果の小さい項をプールしないと検定と区間推定ができません');
     else if (dfp < 3) warnings.push(`誤差の自由度が${dfp}と小さいため、検定の検出力と区間推定の精度が低くなります`);
 
-    // 水準ごとの平均（要因効果図）と、交互作用のセルの平均
     const levelMeans = F.map((f, i) => {
       const s = new Array(f.nlev).fill(0), c = new Array(f.nlev).fill(0);
       units.forEach((v, u) => { s[lvU[u][i]] += v; c[lvU[u][i]]++; });
@@ -399,7 +350,6 @@
       return s.map((row, i) => row.map((x, j) => x / c[i][j]));
     });
     const res = { metric, char, kind, raw, k, N, n, units, unitRow, lev, mean, ST, dfT, terms, Se, dfe, e2, suggestion, pool: [...pool], Sp, dfp, Vp, rhoE, alpha, levelMeans, cellMeans, errors, warnings };
-    // 推定に使うモデル（プールしていない項）と外れ値の確認
     try {
       res.model = fitModel(res, F);
       if (dfp >= 3 && Vp > 0) {
@@ -411,7 +361,6 @@
     return res;
   }
 
-  // プールの候補：誤差の自由度が 0 なら効果（V）の小さい半分をまずプールし、そのあと F < 2 の項を順に加える
   function suggestPool(terms, Se, dfe) {
     const pool = new Set();
     const err = () => {
@@ -430,24 +379,19 @@
       const add = terms.filter(t => !pool.has(t.key) && (Ve > 0 ? t.V / Ve < 2 : t.V === 0));
       if (!add.length) break;
       add.sort((x, y) => x.V - y.V);
-      pool.add(add[0].key); // 1 つずつ加えて誤差分散を更新する
+      pool.add(add[0].key);
     }
-    // 交互作用を残すなら、その主効果も残す（階層の原則）
     for (const t of terms) if (t.type === 'inter' && !pool.has(t.key)) { pool.delete('f' + t.a); pool.delete('f' + t.b); }
-    // すべてプールしてしまう場合は、最も大きい項を残す
     if (pool.size === terms.length && terms.length) { const big = terms.slice().sort((x, y) => y.V - x.V)[0]; pool.delete(big.key); }
     return [...pool];
   }
 
-  // プールしていない項による最小二乗モデル（推定値と、その分散 = Vp・xᵀ(XᵀX)⁻¹x）
-  // 交互作用が残るときは、その主効果をプールしていても推定に含める
   function fitModel(res, F) {
     const kept = res.terms.filter(t => !t.pooled);
     const mains = new Set();
     for (const t of kept) { if (t.type === 'main') mains.add(t.f); else { mains.add(t.a); mains.add(t.b); } }
     const inters = kept.filter(t => t.type === 'inter');
     const mainList = [...mains].sort((x, y) => x - y);
-    // 処理対比（水準1 を基準）のダミー変数
     const row = lv => {
       const x = [1];
       for (const f of mainList) for (let j = 1; j < F[f].nlev; j++) x.push(lv[f] === j ? 1 : 0);
@@ -464,13 +408,12 @@
     return { mainList, inters, beta, inv, fitted, row, df };
   }
 
-  // 条件（因子ごとの水準）での推定値と信頼区間。m は確認実験で平均するデータ数（予測区間に使う）
   function estimate(res, cond, m = 1) {
     const md = res.model;
     if (!md) return null;
     const x = md.row(cond);
     const est = x.reduce((s, v, j) => s + v * md.beta[j], 0);
-    const q = x.reduce((s, v, i) => s + v * md.inv[i].reduce((t, w, j) => t + w * x[j], 0), 0); // xᵀ(XᵀX)⁻¹x
+    const q = x.reduce((s, v, i) => s + v * md.inv[i].reduce((t, w, j) => t + w * x[j], 0), 0);
     const out = { est, ne: q > 0 ? 1 / q : NaN, m };
     if (res.dfp > 0 && res.Vp >= 0) {
       const t = S.tPpf(1 - res.alpha / 2, res.dfp);
@@ -479,7 +422,6 @@
     }
     return out;
   }
-  // 2 つの条件の差（利得）の推定値と信頼区間
   function gain(res, condA, condB) {
     const md = res.model;
     if (!md) return null;
@@ -490,8 +432,6 @@
     if (res.dfp > 0) { const t = S.tPpf(1 - res.alpha / 2, res.dfp), se = Math.sqrt(res.Vp * q); out.ci = [est - t * se, est + t * se]; }
     return out;
   }
-  // 推定値が最も良くなる条件。推定に使う因子の水準の組み合わせを総当たりし、使わない因子は水準ごとの平均で選ぶ
-  // dir: +1 最大化、−1 最小化
   function bestCondition(res, F, dir) {
     const md = res.model;
     const cond = F.map((f, i) => {
@@ -503,7 +443,7 @@
     if (!md || !md.mainList.length) return cond;
     const fs = md.mainList, total = fs.reduce((s, f) => s * F[f].nlev, 1);
     if (total > 50000) {
-      return cond; // 組み合わせが多すぎるときは水準ごとの平均で選んだ条件のまま
+      return cond;
     }
     let best = null, bestV = -Infinity;
     const cur = cond.slice();
@@ -516,7 +456,6 @@
     return best;
   }
 
-  // 2 段階設計：SN比の分析と平均（望目タイプIは感度）の分析から因子を分類する
   function classify(F, snRes, adjRes) {
     return F.map((f, i) => {
       const snT = snRes ? snRes.terms.find(t => t.key === 'f' + i) : null;

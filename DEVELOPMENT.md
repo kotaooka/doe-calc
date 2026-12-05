@@ -51,3 +51,42 @@ python tests/make_reference.py     # 参照値 tests/reference.json を作り直
 - **推定**：プールしていない項（交互作用があればその主効果も）を処理対比のダミー変数にして最小二乗法で当てはめ、推定値 xᵀβ、分散 Vp·xᵀ(XᵀX)⁻¹x を計算します。有効反復数は 1 / xᵀ(XᵀX)⁻¹x。予測区間は分散に Vp / m を足します
 - **最適条件の初期値**：推定に使う因子の水準の組み合わせを総当たり（5 万通りまで）し、SN比（なければ平均）の推定値が最も良い組み合わせを選びます。推定に使わない因子は水準ごとの平均で選びます
 - **入力の保存**：ブラウザの localStorage（キー `doe-calc-v1`）に計画・データ・設定を保存します。割り付け・特性の種類・データの取り方が変わったら、プールの指定と条件の選択を初期化します
+
+## ツールの使い方
+
+### `tools/screenshots.py`
+
+- README 用のスクリーンショットを撮り直す（docs/screenshots/ に保存）
+
+```
+pip install playwright && python -m playwright install chromium
+npm pack @fontsource/biz-udpgothic @fontsource/ibm-plex-mono  → 展開したフォルダを FONT_DIR に置く
+python -m http.server 8765   （リポジトリのルートで起動しておく）
+python tools/screenshots.py [FONT_DIR]
+```
+
+- 画面と同じ字体（BIZ UDPGothic・IBM Plex Mono）で撮るため、Google Fonts への要求を手元のフォントで返す
+
+### `tools/make_og.py`
+
+- SNS 用の画像 og.png（1200×630）を作る。python tools/make_og.py [太字フォント] [標準フォント]
+- 既定は Noto Sans CJK JP（.ttc の中の JP の字体を使う）。Pillow が必要
+
+## コードの根拠（規格・資料）
+
+コードの各所が依っている規格・表・資料。`` の中はその根拠を使う宣言。
+
+### `js/doe.js`
+
+- `function twoLevel(k) {`：直交表（田口の標準形の列の並び）
+- `function canPlace(a, f, c) {`：戻り値 = { ok, cols: [因子ごとの列], pseudo: [因子ごとに擬水準か], inter: [{ a, b, cols, hidden }], errors, warnings, table }
+
+### `js/stats.js`
+
+- `const FACTORS = {`：工程能力指数（AIAG SPC マニュアルの定義）
+- `const FACTORS = {`：管理図係数（AIAG / ASTM E2587）。n: [A2, A3, D3, D4, B3, B4, c4, d2]
+- `const RULES = {`：管理図の異常判定ルール（JIS Z 9020-2 / ISO 7870-2 の 8 つのルール。Nelson のルールと同じ）
+
+### `js/table.js`
+
+- `(function (root) {`：MsaTable.create(container, opts)

@@ -1,11 +1,8 @@
-// 実験計画法のグラフ（要因効果図・交互作用図）。SVG で描き、色は CSS 変数で指定する（CpkCharts.resolveVars で実際の色に置き換え）
 (function (root) {
   'use strict';
   const C = root.CpkCharts;
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-  // 文字列のおおよその幅（全角 1 文字 = 1、半角 = 0.56）
   const width = (t, fs) => [...String(t)].reduce((a, ch) => a + (ch.charCodeAt(0) > 255 ? 1 : 0.56), 0) * fs;
-  // 幅に収まるように末尾を省略する
   function fit(t, maxW, fs) {
     t = String(t);
     if (width(t, fs) <= maxW) return t;
@@ -26,8 +23,6 @@
     return v.toFixed(d);
   }
 
-  // 要因効果図：因子ごとの水準の平均を、縦軸をそろえて横に並べる
-  // opt: { title, yLabel, mean, factors: [{ name, levels: [ラベル], means: [値], muted: bool, best: 水準 }] }
   function effects(opt) {
     const W = 640, H = 300, L = 58, R = 12, T = 34, B = 58;
     const all = opt.factors.flatMap(f => f.means).concat([opt.mean]).filter(Number.isFinite);
@@ -42,7 +37,6 @@
     if (Number.isFinite(opt.mean)) s += `<line x1="${L}" x2="${W - R}" y1="${Y(opt.mean)}" y2="${Y(opt.mean)}" stroke="var(--muted)" stroke-dasharray="5 4"/>`;
     opt.factors.forEach((f, i) => {
       const x0 = L + i * pw, k = f.means.length;
-      // 水準のラベルが隣と重ならない字の大きさ（7〜10.5）。それでも入らなければ省略する
       const slot = pw / k - 3, longest = Math.max(...f.levels.map(t => width(t, 1)));
       const fsLab = Math.max(7, Math.min(10.5, slot / (longest || 1)));
       const X = j => x0 + pw * (j + 0.5) / k;
@@ -58,15 +52,12 @@
       s += `<text x="${x0 + pw / 2}" y="${H - B + 32}" font-size="${pw < 40 ? 10 : 12}" text-anchor="middle" font-weight="700" fill="${f.muted ? 'var(--muted)' : 'var(--ink)'}">${esc(fit(f.name, pw - 4, pw < 40 ? 10 : 12))}</text>`;
     });
     s += `<rect x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}" fill="none" stroke="var(--line)"/>`;
-    // 凡例
     s += `<line x1="${W - R - 250}" x2="${W - R - 232}" y1="16" y2="16" stroke="var(--muted)" stroke-dasharray="5 4"/><text x="${W - R - 228}" y="20" font-size="11" fill="var(--ink2)">全体の平均</text>`;
     s += `<circle cx="${W - R - 152}" cy="16" r="4.5" fill="var(--s2)"/><text x="${W - R - 144}" y="20" font-size="11" fill="var(--ink2)">良い水準</text>`;
     s += `<line x1="${W - R - 82}" x2="${W - R - 66}" y1="16" y2="16" stroke="var(--muted)" stroke-dasharray="3 3" stroke-width="2"/><text x="${W - R - 62}" y="20" font-size="11" fill="var(--ink2)">プール</text>`;
     return C.resolveVars(s + '</svg>');
   }
 
-  // 交互作用図：横軸に因子 A の水準、因子 B の水準ごとに線を引く
-  // opt: { title, yLabel, aName, aLevels, bName, bLevels, cells: [[A×B の平均]] }
   function interaction(opt) {
     const W = 640, H = 320, L = 58, R = 140, T = 34, B = 50;
     const all = opt.cells.flat().filter(Number.isFinite);

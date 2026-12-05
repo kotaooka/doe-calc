@@ -35,4 +35,4 @@ python tests/make_reference.py && node tests/test.js
 ## 公開ファイルを更新したとき
 - 公開しているファイル（ページ・JS・アイコン・文言）を変えたら `sw.js` の `VERSION` を上げる。上げないと PWA で古い版が残る。
 - 公開に新しいファイルを加えたら `sw.js` の `ASSETS` にも足す。
-- 見た目を変えたら `docs/screenshots/` を撮り直す（手順は `tools/screenshots.py` の先頭）。`og.png` は `tools/make_og.py` で作り直す（手順はファイルの先頭）。
+- 見た目を変えたら `docs/screenshots/` を撮り直す（手順は DEVELOPMENT.md の「ツールの使い方」）。`og.png` は `tools/make_og.py` で作り直す（手順は DEVELOPMENT.md の「ツールの使い方」）。

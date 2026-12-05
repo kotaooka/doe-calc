@@ -1,5 +1,3 @@
-// js/doe.js の計算を tests/reference.json（statsmodels・scipy・numpy で別に計算した値）と照合する
-// 実行: node tests/test.js   （不一致があれば終了コード 1）
 'use strict';
 const path = require('path');
 const fs = require('fs');
@@ -18,13 +16,11 @@ function same(name, got, want) {
 }
 function truthy(name, v) { checks++; if (!v) { fails++; console.log(`✗ ${name}`); } }
 
-// ---- 直交表：教科書の表と一致し、直交している ----
 for (const name of D.ARRAY_NAMES) {
   const a = D.getArray(name);
   same(`${name} の表`, a.rows.map(r => r.map(v => v + 1)), ref.arrays[name]);
   truthy(`${name} の直交性`, D.isOrthogonal(a));
 }
-// 交互作用の列
 same('L8 列1×列2 → 列3', D.interCols(D.getArray('L8'), 0, 1).cols, [2]);
 same('L16 列5×列10 → 列15', D.interCols(D.getArray('L16'), 4, 9).cols, [14]);
 same('L9 列1×列2 → 列3・列4', D.interCols(D.getArray('L9'), 0, 1).cols, [2, 3]);
@@ -35,7 +31,6 @@ truthy('L12 の交互作用は求められない', D.interCols(D.getArray('L12')
 truthy('L12 はどの 2 列でも値が決まる列がない', D.getArray('L12').det.every(r => r.every(x => !x.length)));
 same('L18 列2×列4 → 列5（列5 = 列2 + 列4 mod 3）', D.interCols(D.getArray('L18'), 1, 3).cols, [4]);
 truthy('L18 の値が決まる列は列2・列4・列5 の組だけ', D.getArray('L18').det.flat().filter(x => x.length).length === 6);
-// L18 の列1×列2 の交互作用（2 水準 × 3 水準のセル）が、ほかの列と直交している：どの列の水準でもセルの出現回数が等しい
 {
   const a = D.getArray('L18');
   let ok = true;
@@ -47,12 +42,10 @@ truthy('L18 の値が決まる列は列2・列4・列5 の組だけ', D.getArray
   truthy('L18 列1×列2 とほかの列の直交', ok);
 }
 
-// ---- 自動割り付け ----
 {
   const fac = (n, k) => n.split('').map(name => ({ name, nlev: k }));
   const A1 = D.assign({ array: 'L8', factors: fac('ABCD', 2), inter: [[0, 1], [0, 2]] });
   truthy('L8 A×B・A×C の割り付け', A1.ok);
-  // 割り付けた交互作用の列がほかの因子・交互作用と重ならない
   const usedCols = A1.cols.concat(...A1.inter.map(x => x.cols));
   same('L8 列の重なりなし', new Set(usedCols).size, usedCols.length);
   A1.inter.forEach(x => same(`L8 ${x.a}×${x.b} の列`, x.cols, [A1.cols[x.a] + 1 ^ A1.cols[x.b] + 1].map(v => v - 1)));
@@ -75,7 +68,6 @@ truthy('L18 の値が決まる列は列2・列4・列5 の組だけ', D.getArray
   same('L8 列3 の C は A×B と交絡', A6.table[2].alias, [[0, 1]]);
 }
 
-// ---- 指標（SN比など）：手計算の値 ----
 {
   const y = [9.8, 10.1, 10.4];
   const n = 3, sum = 30.3, Sm = sum * sum / n, Ve = ((9.8 - 10.1) ** 2 + 0 + (10.4 - 10.1) ** 2) / 2;
@@ -90,7 +82,6 @@ truthy('L18 の値が決まる列は列2・列4・列5 の組だけ', D.getArray
   truthy('望目は 1 個ではエラー', D.metricOf([1], 'sn', 'nominal2').err);
 }
 
-// ---- 分散分析・推定：statsmodels の値と照合 ----
 for (const c of ref.cases) {
   const design = { array: c.array, factors: c.factors.map((f, i) => ({ ...f, col: c.cols[i] })), inter: c.inter };
   const asg = D.assign(design);
@@ -134,33 +125,26 @@ for (const c of ref.cases) {
   }
 }
 
-// ---- プールの候補 ----
 {
-  // 誤差の自由度 0：効果の小さい半分をまずプールする
   const T = [{ key: 'a', S: 10, df: 1 }, { key: 'b', S: 0.1, df: 1 }, { key: 'c', S: 5, df: 1 }, { key: 'd', S: 0.2, df: 1 }].map(t => ({ ...t, V: t.S / t.df }));
   same('自由度0 のプール候補', D.suggestPool(T, 0, 0).sort(), ['b', 'd']);
-  // F < 2 を順に加える：Ve = 1（df 4）で V = 1.5 の項はプール、V = 3 は残す
   const T2 = [{ key: 'a', S: 1.5, df: 1 }, { key: 'b', S: 30, df: 1 }].map(t => ({ ...t, V: t.S / t.df }));
   same('F<2 のプール候補', D.suggestPool(T2, 4, 4), ['a']);
-  // 交互作用を残すならその主効果は残す
   const T3 = [{ key: 'f0', S: 0.1, df: 1 }, { key: 'f1', S: 9, df: 1 }, { key: 'i0-1', S: 9, df: 1, type: 'inter', a: 0, b: 1 }].map(t => ({ ...t, V: t.S / t.df }));
   same('交互作用の主効果は残す', D.suggestPool(T3, 4, 4), []);
 }
 
-// ---- 最適条件：交互作用を含めた総当たり ----
 {
   const c = ref.cases.find(x => x.name.startsWith('L8'));
   const design = { array: c.array, factors: c.factors.map((f, i) => ({ ...f, col: c.cols[i] })), inter: c.inter };
   const asg = D.assign(design);
   const R = D.analyze(design, asg, c.data, { kind: c.kind, char: c.char, metric: 'mean', pool: c.pool.mean });
   const best = D.bestCondition(R, design.factors, 1);
-  // 総当たりの結果は、どの条件の推定値よりも大きい
   let maxv = -Infinity;
   for (let i = 0; i < 16; i++) maxv = Math.max(maxv, D.estimate(R, [i & 1, (i >> 1) & 1, (i >> 2) & 1, (i >> 3) & 1]).est);
   close('最適条件の推定値', D.estimate(R, best).est, maxv);
 }
 
-// ---- 入力の確認 ----
 {
   const design = { array: 'L4', factors: [{ name: 'A', nlev: 2 }], inter: [] };
   const asg = D.assign(design);

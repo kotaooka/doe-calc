@@ -1,4 +1,3 @@
-// 画面処理：実験の設定、因子と割り付け、実験順序表、データ入力、分散分析・要因効果図・2 段階設計・推定・確認実験、保存・印刷
 (function () {
   'use strict';
   const D = window.DoeCalc, C = window.CpkCharts, G = window.DoeCharts, T = window.MsaTable;
@@ -6,7 +5,6 @@
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const num = D.toNum;
 
-  // ---------- 共通 ----------
   function toast(msg) {
     const t = $('#toast'); t.textContent = msg; t.hidden = false;
     clearTimeout(toast.h); toast.h = setTimeout(() => { t.hidden = true; }, 2800);
@@ -24,7 +22,6 @@
   const debounce = (f, ms = 300) => { let h; return () => { clearTimeout(h); h = setTimeout(f, ms); }; };
   const safeName = s => String(s || '').replace(/[\\/:*?"<>|]/g, '_').trim();
 
-  // ---------- 状態と保存 ----------
   const KEY = 'doe-calc-v1';
   const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
   const newFactor = (i, nlev = 2) => ({ name: LETTERS[i] || `因子${i + 1}`, unit: '', nlev, levels: ['', '', ''], col: 'auto', dup: 0 });
@@ -41,14 +38,13 @@
   try {
     const s = JSON.parse(localStorage.getItem(KEY) || 'null');
     if (s && Array.isArray(s.factors)) st = Object.assign(defaults(), s);
-  } catch (e) { /* 保存できない環境・壊れた保存データは既定値で始める */ }
+  } catch (e) { }
   let saveTimer = null;
   function save() {
     clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(st)); $('#saved').textContent = 'この端末に保存しました'; } catch (e) { /* 無視 */ } }, 400);
+    saveTimer = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(st)); $('#saved').textContent = 'この端末に保存しました'; } catch (e) { } }, 400);
   }
 
-  // ---------- テーマ・タブ ----------
   const charts = [];
   function mount(id, render) {
     const el = document.getElementById(id); if (!el) return;
@@ -70,7 +66,7 @@
     if (t === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.dataset.theme = t;
     $('#themeBtn').textContent = THEME_LABEL[t]; redrawCharts();
   }
-  $('#themeBtn').addEventListener('click', () => { theme = THEMES[(THEMES.indexOf(theme) + 1) % 3]; try { localStorage.setItem(THEME_KEY, theme); } catch (e) { /* 無視 */ } applyTheme(theme); });
+  $('#themeBtn').addEventListener('click', () => { theme = THEMES[(THEMES.indexOf(theme) + 1) % 3]; try { localStorage.setItem(THEME_KEY, theme); } catch (e) { } applyTheme(theme); });
   window.addEventListener('storage', e => { if (e.key === THEME_KEY || e.key === null) { theme = readTheme(); applyTheme(theme); } });
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (theme === 'auto') redrawCharts(); });
   const TABS = ['plan', 'analysis', 'explain'];
@@ -84,7 +80,6 @@
   }
   $$('nav.tabs button').forEach(b => b.addEventListener('click', () => { showTab(b.dataset.tab); save(); window.scrollTo({ top: 0 }); }));
 
-  // ---------- 計画の組み立て ----------
   const arr = () => D.getArray(st.array);
   const K = () => Math.max(1, Math.min(10, st.outer.k | 0));
   function outerName(j) {
@@ -106,7 +101,6 @@
   function recomputeAssign() {
     DES = design();
     ASG = D.assign(DES);
-    // 割り付けや特性の種類が変わったら、プールの指定と条件の選択を初期化する
     const sigNow = JSON.stringify([st.array, ASG.ok ? ASG.cols : null, DES.inter, st.factors.map(f => f.nlev), st.char, st.outer.kind, K()]);
     if (st.sig !== sigNow) { st.sig = sigNow; st.pool = {}; st.optCond = null; st.curCond = null; }
   }
@@ -118,7 +112,6 @@
     for (const key of ['opt', 'cur']) { const x = (st.conf[key] || []).slice(0, k); while (x.length < k) x.push(''); st.conf[key] = x; }
   }
 
-  // ---------- 1. 実験の設定 ----------
   $('#arraySel').innerHTML = D.ARRAY_NAMES.map(n => `<option value="${n}">${n}（${D.getArray(n).N}実験・${D.ARRAY_DEFS[n].note}）</option>`).join('');
   const CHAR_HINT = {
     smaller: 'SN比η = −10 log₁₀(Σy²/n)。0に近いほど良い特性（摩耗量・不良率・騒音など）。',
@@ -146,7 +139,6 @@
   $('#charSel').addEventListener('change', e => { st.char = e.target.value; if (st.char.startsWith('nominal') && K() < 2) st.outer.k = 2; refreshPlan(); });
   $('#arraySel').addEventListener('change', e => {
     st.array = e.target.value;
-    // 指定した列が新しい表にないなら自動に戻す
     const a = arr();
     st.factors.forEach(f => { if (f.col !== 'auto' && ((f.col | 0) > a.nc || !canUse(f, (f.col | 0) - 1))) f.col = 'auto'; });
     refreshPlan();
@@ -156,7 +148,6 @@
   $('#outerNames').addEventListener('input', e => { const j = e.target.dataset.oname; if (j == null) return; st.outer.names[+j] = e.target.value; save(); renderOrder(); grid.render(); });
   const canUse = (f, c) => { const L = arr().levels[c]; return L === f.nlev || (f.nlev === 2 && L === 3); };
 
-  // ---------- 2. 因子と割り付け ----------
   function renderFactors() {
     const a = arr();
     $('#facBody').innerHTML = st.factors.map((f, i) => {
@@ -182,7 +173,6 @@
     else if (k === 'unit') f.unit = e.target.value;
     else if (k && k.startsWith('lv')) f.levels[+k.slice(2)] = e.target.value;
     else return;
-    // 文字の入力中は表を作り直さない（フォーカスが外れるため）。割り付けの結果と順序表だけ更新する
     recomputeAssign(); renderInter(true); renderAssign(); renderOrder(); save();
   });
   $('#facBody').addEventListener('change', e => {
@@ -205,7 +195,6 @@
     if (st.factors.length >= arr().nc) { toast(`${st.array}の列数（${arr().nc}）を超えるので追加できません`); return; }
     const used = new Set(st.factors.map(f => f.name));
     let i = st.factors.length; while (used.has(LETTERS[i]) && i < 25) i++;
-    // 3 水準の列がある表（L9・L18）では 3 水準を既定にする
     st.factors.push(newFactor(i, arr().levels.includes(3) ? 3 : 2)); refreshPlan();
   });
   function renderInter(labelsOnly) {
@@ -217,7 +206,6 @@
   $('#interList').addEventListener('click', e => { const b = e.target.closest('[data-deli]'); if (!b) return; st.inter.splice(+b.dataset.deli, 1); refreshPlan(); });
   $('#addInter').addEventListener('click', () => {
     if (st.factors.length < 2) { toast('因子を2つ以上入れてください'); return; }
-    // まだ指定していない組を選ぶ
     for (let p = 0; p < st.factors.length; p++) for (let q = p + 1; q < st.factors.length; q++) {
       if (!st.inter.some(([a, b]) => (a === p && b === q) || (a === q && b === p))) { st.inter.push([p, q]); refreshPlan(); return; }
     }
@@ -245,7 +233,6 @@
     $('#colBody').innerHTML = h;
   }
 
-  // ---------- 3. 実験順序表 ----------
   function rng(seed) { let s = (seed >>> 0) || 1; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
   function orderRuns() {
     const N = arr().N, k = K(), u = rng(st.seed * 2654435761);
@@ -290,7 +277,6 @@
     if (st.tab === 'analysis') { grid.render(); compute(); }
   }
 
-  // ---------- 4. データ ----------
   const grid = T.create($('#grid'), {
     rows: () => arr().N, cols: () => K(),
     get: (r, c) => (st.data[r] || [])[c], set: (r, c, v) => { st.data[r][c] = v; },
@@ -299,9 +285,8 @@
       return `No.${r + 1}<span class="lvs">${lv}</span>`;
     },
     colHead: c => esc(outerName(c)),
-    grow: () => { /* 実験数は直交表で決まるので広げない */ },
+    grow: () => { },
     onPaste: (block, r0, c0) => {
-      // 見出しの行（数値でない行）は飛ばす
       const rows = block.filter(row => row.some(v => num(v) != null));
       rows.forEach((row, i) => row.forEach((v, j) => { if (r0 + i < arr().N && c0 + j < K()) st.data[r0 + i][c0 + j] = v.trim(); }));
       if (rows.length + r0 > arr().N || Math.max(...rows.map(r => r.length)) + c0 > K()) toast('表に入らない分は読み込んでいません（実験数・データ数を確認してください）');
@@ -315,7 +300,6 @@
     st.data = []; st.conf = { opt: [], cur: [] }; fixShape(); grid.render(); save(); compute();
   });
 
-  // ---------- 5. 解析 ----------
   let RES = {}, METRICS = [];
   function dataMatrix() {
     return st.data.map(r => r.map(v => { const x = num(v); return x == null ? NaN : x; }));
@@ -328,12 +312,11 @@
 
   function compute() {
     const out = $('#out');
-    // 入力中のフォーカスを、作り直した後に戻す
     const act = document.activeElement, actId = act && out.contains(act) ? act.id : null, selS = actId ? act.selectionStart : null;
     out.innerHTML = renderOut();
     charts.length = 0;
     afterRender();
-    if (actId) { const el = document.getElementById(actId); if (el) { el.focus(); try { el.setSelectionRange(selS, selS); } catch (e) { /* 数値欄など */ } } }
+    if (actId) { const el = document.getElementById(actId); if (el) { el.focus(); try { el.setSelectionRange(selS, selS); } catch (e) { } } }
   }
 
   function renderOut() {
@@ -357,7 +340,6 @@
     if (R.warnings.length) h += `<ul class="log">${R.warnings.map(w => `<li class="warn">${esc(w)}</li>`).join('')}</ul>`;
     h += anovaTable(R);
     h += '<h3 class="sec">要因効果図</h3><div class="charts">' + chartHtml('effChart', `要因効果図_${metricName(st.metric)}`, true) + DES.inter.map((_, i) => chartHtml(`intChart${i}`, `交互作用図_${i + 1}`)).join('') + '</div>';
-    // 2 段階設計は望目特性のとき（望小・望大の SN比は平均の良し悪しも含むので、調整因子の考え方を使わない）
     if (METRICS.includes('sn') && st.char.startsWith('nominal')) h += twoStage();
     h += estimateSec();
     h += confirmSec();
@@ -386,7 +368,6 @@
     return h;
   }
 
-  // 2 段階設計：SN比で因子を選び、平均（望目タイプIは感度）で調整する
   function twoStage() {
     const sn = RES.sn, adjM = st.char === 'nominal1' && RES.sens ? 'sens' : 'mean', adj = RES[adjM];
     if (!sn || sn.errors.length || !adj || adj.errors.length) return '';
@@ -403,7 +384,6 @@
     return h + '</tbody></table></div>';
   }
 
-  // 条件（最適・現行）の選択と、各指標の推定
   function defaultOpt() {
     const F = DES.factors;
     const base = RES.sn && !RES.sn.errors.length ? RES.sn : null;
@@ -415,7 +395,6 @@
   const validCond = c => Array.isArray(c) && c.length === DES.factors.length && c.every((v, i) => Number.isInteger(v) && v >= 0 && v < DES.factors[i].nlev);
   const optCond = () => (validCond(st.optCond) ? st.optCond : defaultOpt());
   const curCond = () => (validCond(st.curCond) ? st.curCond : DES.factors.map(() => 0));
-  // 確認実験で平均するデータ数（全データの平均の分析のときだけ k 個、それ以外は実験ごとの値 1 個）
   const mOf = R => (R.raw ? K() : 1);
 
   function estimateSec() {
@@ -445,7 +424,6 @@
     return h;
   }
 
-  // 確認実験：最適条件と現行条件で実験し、利得が再現するかを確かめる
   function confirmSec() {
     const k = K(), opt = optCond(), cur = curCond();
     const inputs = key => Array.from({ length: k }, (_, j) => `<input type="text" inputmode="decimal" id="conf-${key}-${j}" data-conf="${key}" data-j="${j}" value="${esc(st.conf[key][j] || '')}" placeholder="${esc(outerName(j))}" aria-label="${key === 'opt' ? '最適条件' : '現行条件'}の${esc(outerName(j))}">`).join('');
@@ -481,7 +459,6 @@
     return h;
   }
 
-  // 実験ごとの値（レポート用の表）
   function runTable() {
     const lev = D.runLevels(DES, ASG), k = K(), F = DES.factors;
     const ms = METRICS;
@@ -491,7 +468,6 @@
       ms.map(m => { if (Y[r].some(v => !Number.isFinite(v))) return '<td></td>'; const x = D.metricOf(Y[r], m, st.char); return `<td class="num">${x.err ? '<span class="verdict-ng">―</span>' : sig(x.v, 5)}</td>`; }).join('') + '</tr>').join('');
     return h + '</tbody></table></div>';
   }
-  // 計画の要約（レポート用）
   function planSummary() {
     const F = DES.factors;
     let h = '<h3 class="sec">計画の要約</h3><div class="tbl-wrap"><table><thead><tr><th class="l">因子</th><th>列</th><th class="l">水準1</th><th class="l">水準2</th><th class="l">水準3</th></tr></thead><tbody>';
@@ -523,7 +499,6 @@
     })));
   }
 
-  // 結果の操作（作り直すので委譲で受ける）
   $('#out').addEventListener('click', e => {
     const mb = e.target.closest('[data-metric]');
     if (mb) { st.metric = mb.dataset.metric; save(); compute(); return; }
@@ -552,7 +527,6 @@
     if (t.id === 'tolIn') { const v = num(t.value); if (v != null && v > 0 && v <= 100) { st.tol = v; onConf(); } }
   });
 
-  // ---------- 保存・読み込み・印刷 ----------
   function saveJson() {
     const o = Object.assign({}, st); delete o.tab; delete o.sig;
     o.app = 'doe-calc'; o.version = 1;
@@ -569,7 +543,6 @@
       const tab = st.tab;
       st = Object.assign(defaults(), o, { tab, sig: '' });
       delete st.app; delete st.version;
-      // 読み込んだ条件・プールの指定は、割り付けの確認のあとも残す
       const keep = { pool: st.pool, optCond: st.optCond, curCond: st.curCond };
       fixShape(); recomputeAssign(); Object.assign(st, keep);
       refreshPlan(); toast(`${f.name}を読み込みました`);
@@ -582,7 +555,6 @@
   });
   window.addEventListener('afterprint', () => { if (themeBeforePrint == null) document.documentElement.removeAttribute('data-theme'); else document.documentElement.dataset.theme = themeBeforePrint; redrawCharts(); });
 
-  // ---------- サンプル（架空のデータ） ----------
   function seeded(seed) {
     let s = seed >>> 0;
     const u = () => { s = (s * 1664525 + 1013904223) >>> 0; return (s + 0.5) / 4294967296; };
@@ -598,7 +570,6 @@
     refreshPlan(); grid.render(); compute();
     toast('サンプルの計画とデータを入れました');
   }
-  // L18・望目特性タイプI：射出成形品の寸法（目標 50.00 mm）。誤差因子は材料ロットと室温を調合した N1・N2
   $('#sampleTaguchi').addEventListener('click', () => loadSample({
     title: '成形品の寸法のばらつき低減（サンプル）', charName: '寸法', charUnit: 'mm', char: 'nominal1', array: 'L18',
     factors: [
@@ -613,12 +584,10 @@
     ],
     inter: [], outer: { kind: 'noise', k: 2, names: ['N1（低温・ロット甲）', 'N2（高温・ロット乙）'] }, metric: 'sn',
   }, (l, j, r) => {
-    // 平均は樹脂温度・背圧で動き、ばらつき（N1 と N2 の差）は保圧・保圧時間・ゲートで変わる
     const mu = 49.85 + 0.12 * l[1] + 0.06 * l[7];
     const half = (0.16 - 0.05 * l[3]) * (1.15 - 0.12 * l[4]) * (l[6] ? 1.5 : 1) + 0.01 * l[2];
     return (mu + (j ? 1 : -1) * half + r.n() * 0.03).toFixed(3);
   }, 20261011));
-  // L8・望大特性：接着強度。硬化温度×硬化時間の交互作用、2 回の繰り返し
   $('#sampleInter').addEventListener('click', () => loadSample({
     title: '接着強度の向上（サンプル）', charName: '接着強度', charUnit: 'N', char: 'larger', array: 'L8',
     factors: [
@@ -630,7 +599,6 @@
     inter: [[0, 1]], outer: { kind: 'repeat', k: 2, names: [] }, metric: 'mean',
   }, (l, j, r) => (120 + 14 * l[0] + 9 * l[1] + 12 * l[0] * l[1] + 2 * l[2] + 7 * l[3] + r.n() * 3.5).toFixed(1), 1011));
 
-  // ---------- 開始 ----------
   fixShape(); recomputeAssign();
   applyTheme(theme);
   renderSetup(); renderFactors(); renderInter(); renderAssign(); renderOrder();
