@@ -26,7 +26,7 @@ docs/development.md    この文書
 
 ## 更新して公開するとき
 
-- 解説を直すときは `docs/explanation.md` を編集し、`python tools/build.py`（`pip install markdown`）で index.html に埋め込んでください。埋め込み忘れは CI で検出します
+- 解説を直すときは `docs/explanation.md` を編集し、`python tools/build.py`（Python 3.11 以上で `pip install markdown`）で index.html に埋め込んでください。埋め込み忘れは CI で検出します
 - `js/stats.js`・`js/table.js`・`js/charts.js` はほかのツールと共通です。直すときは両方に反映してください
 - GitHub Pages は main ブランチのルートを公開しています
 
@@ -58,20 +58,27 @@ python tests/make_reference.py     # 参照値 tests/reference.json を作り直
 ### `tools/screenshots.py`
 
 - README 用のスクリーンショットを撮り直す（docs/screenshots/ に保存）
+- Python 3.11 以上。スクリプトが一時的な HTTP サーバーを自分で立ててページを開くので、別のウィンドウで `http.server` を起動しなくてよい
 
 ```
 pip install playwright && python -m playwright install chromium
-npm pack @fontsource/biz-udpgothic @fontsource/ibm-plex-mono  → 展開したフォルダを FONT_DIR に置く
-python -m http.server 8765   （リポジトリのルートで起動しておく）
-python tools/screenshots.py [FONT_DIR]
+npm pack @fontsource/biz-udpgothic @fontsource/ibm-plex-mono  → 展開した 2 つのフォルダを 1 つのフォルダ（FONT_DIR）に置く
+python tools/screenshots.py FONT_DIR
 ```
 
-- 画面と同じ字体（BIZ UDPGothic・IBM Plex Mono）で撮るため、Google Fonts への要求を手元のフォントで返す
+- 画面と同じ字体（BIZ UDPGothic・IBM Plex Mono）で撮るため、Google Fonts への要求を FONT_DIR のフォントで返し、読み込めたことを確かめてから撮る（読めていなければ止まる）
+- ファイルの先頭（サーバー・字体の差し替え）は QC Workbench の全ツールで共通。qc-workbench-new-tool の `references/images.md` にそろえる
 
 ### `tools/make_og.py`
 
-- SNS 用の画像 og.png（1200×630）を作る。python tools/make_og.py [太字フォント] [標準フォント]
-- 既定は Noto Sans CJK JP（.ttc の中の JP の字体を使う）。Pillow が必要
+- SNS 共有用の画像 og.png（1200×630）を作る。ツール名・説明・札を変えたら作り直す
+- Python 3.11 以上と Pillow（`pip install pillow`）。字体は BIZ UDPゴシック（Google Fonts の `BIZUDPGothic-Regular.ttf`・`BIZUDPGothic-Bold.ttf`）
+
+```
+python tools/make_og.py [TTF のフォルダ]   （省略時は C:\Windows\Fonts と ~/.fonts を探す）
+```
+
+- 直すのは上の「ツールごとに変えるところ」（名前・説明・札・右の図）だけ。下の共通部分は qc-workbench-new-tool の `references/images.md`（見本は cpk-calc）と同じに保つ
 
 ## コードの根拠（規格・資料）
 
