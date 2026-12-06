@@ -1,16 +1,36 @@
-# 実験計画法（doe-calc）
+<div align="center">
 
-実験計画法で、因子を**直交表**（L4・L8・L9・L12・L16・L18）に割り付けて実験順序表を作り、データから**分散分析**・**要因効果図**・最適条件の推定までを計算する Web ツールです。タグチメソッドの **SN比**・**2 段階設計**・**確認実験**の判定にも対応しています。
+<img src="icons/icon-512.png" width="112" alt="">
 
-**https://kotaooka.github.io/doe-calc/**
+<h1>実験計画法（doe-calc）</h1>
+
+<p><b>実験計画法で、因子を直交表（L4・L8・L9・L12・L16・L18）に割り付けて実験順序表を作り、データから分散分析・要因効果図・最適条件の推定までを計算する Web ツールです。</b><br>
+タグチメソッドの <b>SN比</b>・<b>2 段階設計</b>・<b>確認実験</b>の判定にも対応しています。</p>
+
+<p>
+<a href="https://kotaooka.github.io/doe-calc/"><b>Web 版を開く</b></a> ·
+<a href="https://kotaooka.github.io/qc-workbench/"><b>QC Workbench</b></a> ·
+<a href="#できること"><b>できること</b></a> ·
+<a href="#計算の検証"><b>計算の検証</b></a>
+</p>
+
+<p>
+<a href="https://github.com/kotaooka/doe-calc/actions/workflows/test.yml"><img src="https://img.shields.io/github/actions/workflow/status/kotaooka/doe-calc/test.yml?branch=main&style=flat&label=tests" alt="tests"></a>
+<img src="https://img.shields.io/badge/PWA-offline-1d5c96?style=flat" alt="PWA offline">
+<a href="LICENSE"><img src="https://img.shields.io/github/license/kotaooka/doe-calc?style=flat&color=1d5c96" alt="License"></a>
+</p>
+
+<p>
+<img src="docs/screenshots/result.png" width="800" alt="解析の結果">
+</p>
+
+</div>
 
 - インストールは不要で、ブラウザで開くだけで使えます
 - **入力したデータやファイルは、この端末の外に送りません**。計算はすべてブラウザの中で行います
 - 画面の字体（BIZ UDPゴシック・IBM Plex Mono）は Google Fonts から読み込むため、開いたときに Google のサーバーへ接続します
 - 入力した値はこの端末のブラウザに自動で保存し、次に開いたときに続きから使えます。計画とデータは JSON ファイルにも保存できます
 - 一度開けば**オフラインでも動きます**。スマートフォンやPCにアプリとして追加することもできます
-
-![解析の結果](docs/screenshots/result.png)
 
 ## できること
 
