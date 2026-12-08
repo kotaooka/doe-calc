@@ -152,5 +152,79 @@ for (const c of ref.cases) {
   truthy('行数違いはエラー', D.analyze(design, asg, [[1], [2]], { metric: 'mean' }).errors.length);
 }
 
+// ---- 英語版（en/index.html・js/i18n-en.js・i18n/en.json） ----
+{
+  const EN = require('../tools/make-en.js');
+  const { scan } = require('../tools/i18n-scan.js');
+  const DICT = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'i18n', 'en.json'), 'utf8'));
+  const built = EN.build();
+  const onDisk = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8').replace(/\r\n/g, '\n');
+  const visible = html => html.replace(/<!--[\s\S]*?-->|<style[\s\S]*?<\/style>|<script(?! type="application\/ld\+json")[\s\S]*?<\/script>/g, '');
+  same('英語版：index.html の文に全部訳がある', built.missing, []);
+  same('英語版：en/index.html が作り直されている', onDisk('en/index.html') === built.html, true);
+  same('英語版：js/i18n-en.js が作り直されている', onDisk('js/i18n-en.js') === built.js, true);
+  same('英語版：en/index.html に日本語が残っていない（言語のリンクを除く）', visible(built.html).replace('>日本語</a>', '></a>').split('\n').filter(l => EN.JA.test(l)), []);
+  same('英語版：解説を英語で埋め込む', built.html.includes('<h1>About design of experiments (DOE)</h1>'), true);
+  const lits = scan();
+  same('英語版：画面の JS のテンプレート文字列に日本語を直接書かない', lits.templates.map(x => x.file + ': ' + x.text), []);
+  same('英語版：JS の日本語の文に全部訳がある', [...new Set(lits.strings.filter(s => EN.JA.test(s.text) && !(s.text in DICT)).map(s => s.text))], []);
+  const used = new Set([...built.used, ...lits.strings.map(s => s.text)]);
+  same('英語版：使っていない訳が無い', Object.keys(DICT).filter(k => !used.has(k)), []);
+  const ph = s => (s.match(/\{\d+\}/g) || []).sort().join();
+  same('英語版：訳に日本語が混ざらない', Object.values(DICT).filter(v => EN.JA.test(v)), []);
+  same('英語版：{0} などの差し込みが原文と同じ', Object.keys(DICT).filter(k => ph(k) !== ph(DICT[k])), []);
+
+  // I18N.t と、計算のファイル（js/doe.js）が作る文を訳す I18N.msg
+  const load = lang => {
+    global.I18N_EN = JSON.parse(onDisk('js/i18n-en.js').replace(/^window\.I18N_EN = /, '').replace(/;\s*$/, ''));
+    global.document = { documentElement: { lang } };
+    delete require.cache[require.resolve('../js/i18n.js')];
+    require('../js/i18n.js');
+    const I = global.I18N;
+    delete global.document; delete global.I18N; delete global.I18N_EN;
+    return I;
+  };
+  const en = load('en'), ja = load('ja');
+  same('英語版：t() が訳と差し込みを返す', en.t('因子{0}', 3), 'Factor 3');
+  same('英語版：日本語版の t() は原文に差し込む', ja.t('因子{0}', 3), '因子3');
+  same('英語版：辞書にない文はそのまま', en.t('L18'), 'L18');
+  same('英語版：数値と % の間は改行しない空白', en.t('信頼区間（{0}%）', 95), 'Confidence interval (95 %)');
+  same('英語版：指標の名前を訳す', Object.values(D.METRIC_LABEL).map(en.msg), ['Mean', 'Standard deviation', 'S/N ratio', 'Sensitivity']);
+  same('英語版：直交表の説明を訳す', D.ARRAY_NAMES.map(n => D.ARRAY_DEFS[n].note).filter(s => EN.JA.test(en.msg(s))), []);
+  // 割り付け・解析・指標の計算が出すエラーと注意
+  const fac = (n, k) => n.split('').map(name => ({ name, nlev: k }));
+  const msgs = [];
+  for (const d of [
+    { array: 'L16', factors: fac('A', 3), inter: [] },
+    { array: 'L8', factors: [{ name: 'A', nlev: 2, col: 0 }, { name: 'B', nlev: 2, col: 0 }], inter: [] },
+    { array: 'L8', factors: [{ name: 'A', nlev: 2, col: 9 }], inter: [] },
+    { array: 'L8', factors: [{ name: 'A', nlev: 4 }], inter: [] },
+    { array: 'L9', factors: [{ name: 'A', nlev: 3, col: 0 }, { name: 'B', nlev: 3, col: 1 }], inter: [[0, 0]] },
+    { array: 'L12', factors: fac('AB', 2), inter: [[0, 1]] },
+    { array: 'L18', factors: fac('ABC', 2), inter: [[0, 1], [0, 2]] },
+    { array: 'L18', factors: [{ name: 'A', nlev: 3 }, { name: 'B', nlev: 3 }], inter: [[0, 1]] },
+    { array: 'L4', factors: fac('ABCD', 2), inter: [] },
+    { array: 'L8', factors: fac('ABCD', 2), inter: [[0, 1], [0, 2], [1, 2], [0, 3]] },
+    { array: 'L8', factors: [{ name: 'A', nlev: 2 }, { name: 'B', nlev: 2 }, { name: 'C', nlev: 2, col: 2 }], inter: [] },
+    { array: 'L12', factors: fac('AB', 2), inter: [] },
+  ]) { const a = D.assign(d); msgs.push(...(a.errors || []), ...(a.warnings || [])); }
+  for (const [y, m, c] of [[[1], 'sd', 'nominal1'], [[1], 'sens', 'nominal1'], [[-1, 1.2], 'sens', 'nominal1'], [[0, 0], 'sn', 'smaller'], [[0, 1], 'sn', 'larger'], [[1], 'sn', 'nominal2'], [[5, 5], 'sn', 'nominal1'], [[-1, 1.2], 'sn', 'nominal1']]) msgs.push(D.metricOf(y, m, c).err);
+  {
+    const design = { array: 'L4', factors: fac('AB', 2), inter: [] }, asg = D.assign(design);
+    msgs.push(...D.analyze(design, asg, [[1], [2], [NaN], [4]], { metric: 'mean' }).errors, ...D.analyze(design, asg, [[1], [2]], { metric: 'mean' }).errors);
+    msgs.push(...D.analyze(design, asg, [[1, 1], [2, 2], [3, 3], [4, 4]], { metric: 'sn', char: 'nominal1' }).errors);
+    msgs.push(...D.analyze(design, asg, [[-1, 2], [2, 3], [3, 4], [4, 6]], { metric: 'sd', char: 'nominal1', pool: [] }).warnings);
+    msgs.push(...D.analyze(design, asg, [[1, 2], [2, 3], [3, 5], [4, 6]], { metric: 'mean', pool: ['f0'] }).warnings);
+    const d2 = { array: 'L8', factors: fac('AB', 2), inter: [[0, 1]] }, a2 = D.assign(d2);
+    msgs.push(...D.analyze(d2, a2, [[1], [2], [3], [5], [4], [7], [6], [9]], { metric: 'mean', pool: ['f0'] }).warnings);
+    const d3 = { array: 'L8', factors: fac('A', 2), inter: [] }, a3 = D.assign(d3);
+    msgs.push(...D.analyze(d3, a3, [[1], [1.1], [0.9], [1], [2], [2.1], [1.9], [9]], { metric: 'mean', pool: [] }).warnings);
+  }
+  same('英語版：計算のファイルのエラーと注意がすべて訳される', msgs.filter(s => !s || EN.JA.test(en.msg(s))), []);
+  same('英語版：差し込んだ値を取り出して訳す', en.msg('実験No.3：望目特性はデータが2個以上必要です'), 'Run 3: Nominal-the-best needs 2 or more values per run');
+  same('英語版：「・」で並べた値は , で並べる', en.msg('外れ値の可能性：実験No.3・7（残差が誤差の標準偏差の3倍を超えています）。記録・測定の誤りがないか確認してください'), 'Possible outlier runs: 3, 7 (the residual exceeds 3 times the error standard deviation). Check for recording or measurement mistakes');
+  same('英語版：日本語版の msg() は原文のまま', ja.msg('望目特性はデータが2個以上必要です'), '望目特性はデータが2個以上必要です');
+}
+
 console.log(`${checks - fails} / ${checks} 件一致`);
 process.exit(fails ? 1 : 0);

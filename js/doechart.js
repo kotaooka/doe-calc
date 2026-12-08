@@ -1,6 +1,7 @@
 (function (root) {
   'use strict';
   const C = root.CpkCharts;
+  const t = (s, ...a) => (root.I18N ? root.I18N.t(s, ...a) : s.replace(/\{(\d+)\}/g, (m, i) => String(a[i])));
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const width = (t, fs) => [...String(t)].reduce((a, ch) => a + (ch.charCodeAt(0) > 255 ? 1 : 0.56), 0) * fs;
   function fit(t, maxW, fs) {
@@ -49,12 +50,23 @@
         s += `<circle cx="${X(j)}" cy="${Y(v)}" r="${best ? 5 : 3.5}" fill="${best ? 'var(--s2)' : col}"/>`;
         s += `<text x="${X(j)}" y="${H - B + 14}" font-size="${fsLab.toFixed(1)}" text-anchor="middle" fill="var(--muted)" font-family="var(--f-num)">${esc(fit(f.levels[j], slot, fsLab))}</text>`;
       });
-      s += `<text x="${x0 + pw / 2}" y="${H - B + 32}" font-size="${pw < 40 ? 10 : 12}" text-anchor="middle" font-weight="700" fill="${f.muted ? 'var(--muted)' : 'var(--ink)'}">${esc(fit(f.name, pw - 4, pw < 40 ? 10 : 12))}</text>`;
+      // 因子名は欄に収まるまで字を小さくし（英字の太字は幅を 1.1 倍に見積もる）、それでも入らなければ省略する
+      const fsMax = pw < 40 ? 10 : 12, fsName = Math.max(9, Math.min(fsMax, (pw - 8) / (width(f.name, 1) * 1.1 || 1)));
+      s += `<text x="${x0 + pw / 2}" y="${H - B + 32}" font-size="${+fsName.toFixed(1)}" text-anchor="middle" font-weight="700" fill="${f.muted ? 'var(--muted)' : 'var(--ink)'}">${esc(fit(f.name, pw - 4, fsName * 1.1))}</text>`;
     });
     s += `<rect x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}" fill="none" stroke="var(--line)"/>`;
-    s += `<line x1="${W - R - 250}" x2="${W - R - 232}" y1="16" y2="16" stroke="var(--muted)" stroke-dasharray="5 4"/><text x="${W - R - 228}" y="20" font-size="11" fill="var(--ink2)">全体の平均</text>`;
-    s += `<circle cx="${W - R - 152}" cy="16" r="4.5" fill="var(--s2)"/><text x="${W - R - 144}" y="20" font-size="11" fill="var(--ink2)">良い水準</text>`;
-    s += `<line x1="${W - R - 82}" x2="${W - R - 66}" y1="16" y2="16" stroke="var(--muted)" stroke-dasharray="3 3" stroke-width="2"/><text x="${W - R - 62}" y="20" font-size="11" fill="var(--ink2)">プール</text>`;
+    // 凡例は右から順に、文字の幅に合わせて並べる
+    const items = [
+      [t('全体の平均'), 18, x => `<line x1="${x}" x2="${x + 18}" y1="16" y2="16" stroke="var(--muted)" stroke-dasharray="5 4"/>`],
+      [t('良い水準'), 9, x => `<circle cx="${x + 4.5}" cy="16" r="4.5" fill="var(--s2)"/>`],
+      [t('プール'), 16, x => `<line x1="${x}" x2="${x + 16}" y1="16" y2="16" stroke="var(--muted)" stroke-dasharray="3 3" stroke-width="2"/>`],
+    ];
+    let lx = W - R;
+    for (const [label, mw, mark] of items.reverse()) {
+      lx -= width(label, 11);
+      s += mark(lx - 4 - mw) + `<text x="${lx}" y="20" font-size="11" fill="var(--ink2)">${esc(label)}</text>`;
+      lx -= 4 + mw + 14;
+    }
     return C.resolveVars(s + '</svg>');
   }
 
