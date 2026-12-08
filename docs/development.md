@@ -5,7 +5,12 @@
 ## ファイル構成
 
 ```
-index.html             画面（スタイルを含む）。解説は docs/explanation.md から埋め込む
+index.html             画面（スタイルを含む）。日本語版。解説は docs/explanation.md から埋め込む
+en/index.html          英語版の画面。tools/make-en.js が index.html・i18n/en.json・i18n/explanation.en.html から作る（手で直さない）
+i18n/en.json           英語の訳（日本語の文 → 英語の文の辞書）
+i18n/explanation.en.html 英語の解説（tools/build.py が docs/explanation.en.md から作る）
+js/i18n.js             画面の文を <html lang> に合わせて訳す I18N.t() と、計算のファイルが作る文を訳す I18N.msg()
+js/i18n-en.js          英語の辞書（window.I18N_EN）。tools/make-en.js が作る（手で直さない）
 js/doe.js              計算（直交表・割り付け・SN比・分散分析・プール・推定）。Node でも読み込み可
 js/doechart.js         要因効果図・交互作用図（SVG）
 js/stats.js            分布関数（cpk-calc・logit-calc と同じファイル）
@@ -15,10 +20,15 @@ js/app.js              画面処理
 sw.js                  オフライン用のキャッシュ処理（Service Worker）
 manifest.webmanifest   アプリとして追加するための設定
 icons/                 アプリアイコン（tools/make_icons.py で作成）
-og.png                 SNS 用の画像（tools/make_og.py で作成）
+og.png / og-en.png     SNS 用の画像（tools/make_og.py で作成。英語は --en）
 docs/explanation.md    「解説」タブの原稿
+docs/explanation.en.md 英語版の「解説」タブ（Methods）の原稿
+README.en.md           英語の README
 docs/screenshots/      README 用のスクリーンショット（tools/screenshots.py で撮影）
-tools/build.py         解説を index.html に埋め込む
+tools/build.py         解説を index.html に埋め込み、英語の解説 i18n/explanation.en.html を作る
+tools/make-en.js       英語版（en/index.html・js/i18n-en.js）を作る
+tools/i18n-scan.js     JS の日本語の文を集める（テストと make-en が使う）
+tools/check-en.js      日本語版と英語版の画面をブラウザで比べる（Playwright）
 tests/                 テスト（下記）
 .github/workflows/     push 時の自動テスト
 docs/development.md    この文書
@@ -28,7 +38,21 @@ docs/development.md    この文書
 
 - 解説を直すときは `docs/explanation.md` を編集し、`python tools/build.py`（Python 3.11 以上で `pip install markdown`）で index.html に埋め込んでください。埋め込み忘れは CI で検出します
 - `js/stats.js`・`js/table.js`・`js/charts.js` はほかのツールと共通です。直すときは両方に反映してください
+- 解説や画面の文を直したら、英語版も作り直してください（下の「英語版」）
 - GitHub Pages は main ブランチのルートを公開しています
+
+## 英語版
+
+- 英語版は `en/`（https://kotaooka.github.io/doe-calc/en/）。ブラウザの言語では切り替えず、ヘッダーの English / 日本語 のリンクで行き来する。入力（`doe-calc-v1`）と表示切替の保存は日本語版と共通
+- 画面の文を変えたら、`i18n/en.json` に訳を足して `node tools/make-en.js` を実行する。訳が無い文があると、一覧を出して終了コード 1 で止まる
+- 解説を直したら `docs/explanation.en.md` も直し、`python tools/build.py` → `node tools/make-en.js` の順に実行する
+- `js/app.js`・`js/doechart.js`・`js/table.js` の画面の文は `t('日本語の文')` で囲む。値は `t('因子{0}', n)` のように `{0}` で差し込む（テンプレート文字列に日本語を直接書かない）。並べるときの「・」は `t('{0}・{1}', a, b)`（英語は `, `）
+- `js/doe.js` は日本語の文をそのまま作る（エラー・注意・指標の名前・直交表の説明）。画面に出すときに `I18N.msg()` で訳す。辞書の見出しはテンプレート文字列の `${…}` を `{0}`・`{1}`… にした形で、`msg()` はそれを型にして値を取り出す（「3・7」のように「・」で並べた値は 1 つずつ訳して並べ直す）
+- `js/stats.js` の日本語の文（工程能力・管理図）はこのツールの画面に出ないので訳していない
+- 利用者が入れた因子名・水準・単位・特性値の名前、読み込む JSON の中身は訳さない。サンプルのボタンが入れる計画（因子名・水準など）は画面の言語で入れる
+- 英語は数値と単位の間を空け（`10 %`・`6 dB`）、生成のときに改行しない空白（U+00A0）に置き換える
+- `node tests/test.js` が、訳の漏れ・使っていない訳・生成したファイルの食い違い・英語版に残った日本語・`{0}` の不一致・`msg()` の訳を確かめる
+- 画面の動作は `node tools/check-en.js`（Playwright）で確かめる。日本語版と英語版に同じ操作（特性・直交表・データの取り方の切り替え、因子・交互作用の追加、割り付けられない組み合わせ、サンプル、指標・プール・条件の切り替え、確認実験、空欄・数値でない値）をして数値が一致すること、そのたびに英語版に日本語が残らないこと、読み込めない JSON のトースト、言語のリンク
 
 ## テスト
 
@@ -63,7 +87,7 @@ python tests/make_reference.py     # 参照値 tests/reference.json を作り直
 ```
 pip install playwright && python -m playwright install chromium
 npm pack @fontsource/biz-udpgothic @fontsource/ibm-plex-mono  → 展開した 2 つのフォルダを 1 つのフォルダ（FONT_DIR）に置く
-python tools/screenshots.py FONT_DIR
+python tools/screenshots.py FONT_DIR      # 英語版の en-*.png も撮る
 ```
 
 - 画面と同じ字体（BIZ UDPGothic・IBM Plex Mono）で撮るため、Google Fonts への要求を FONT_DIR のフォントで返し、読み込めたことを確かめてから撮る（読めていなければ止まる）
@@ -76,6 +100,7 @@ python tools/screenshots.py FONT_DIR
 
 ```
 python tools/make_og.py [TTF のフォルダ]   （省略時は C:\Windows\Fonts と ~/.fonts を探す）
+python tools/make_og.py --en [TTF のフォルダ]   # og-en.png
 ```
 
 - 直すのは上の「ツールごとに変えるところ」（名前・説明・札・右の図）だけ。下の共通部分は qc-workbench-new-tool の `references/images.md`（見本は cpk-calc）と同じに保つ

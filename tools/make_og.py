@@ -7,6 +7,15 @@ NAME = ["実験計画法"]
 SUBTITLE = ["直交表への割り付けから", "分散分析・SN比・最適条件の推定まで"]
 CHIPS = [["直交表L4〜L18", "擬水準法"], ["SN比", "2段階設計", "確認実験"]]
 FIG_W = 390
+MEAN_LABEL = "全体の平均"
+EN = "--en" in sys.argv
+if EN:
+    sys.argv.remove("--en")
+    OUT = "og-en.png"
+    NAME = ["Design of", "Experiments"]
+    SUBTITLE = ["Orthogonal array assignment, ANOVA,", "S/N ratios, and optimum estimates"]
+    CHIPS = [["Arrays L4 to L18", "Dummy levels"], ["S/N ratio", "Two-step", "Confirmation"]]
+    MEAN_LABEL = "Overall mean"
 
 
 def figure(d, font):
@@ -16,7 +25,7 @@ def figure(d, font):
     lf = font("Regular", 22)
     for x in range(FIG_W - 164, FIG_W - 124, 14):
         d.line([(x * K, 14 * K), ((x + 7) * K, 14 * K)], fill=(255, 255, 255, 150), width=2 * K)
-    d.text(((FIG_W - 116) * K, 14 * K), "全体の平均", font=lf, fill=SOFT, anchor="lm")
+    d.text(((FIG_W - 116) * K, 14 * K), MEAN_LABEL, font=lf, fill=SOFT, anchor="lm")
     for i in (1, 2):
         d.line([(i * pw * K, y0 * K), (i * pw * K, y1 * K)], fill=(255, 255, 255, 50), width=2 * K)
     for x in range(0, FIG_W, 14):

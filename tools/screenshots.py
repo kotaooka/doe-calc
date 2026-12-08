@@ -52,22 +52,23 @@ def shoot(page, selector, path, height):
 
 with sync_playwright() as p:
     b = p.chromium.launch()
-    pg = b.new_context(service_workers='block', viewport={'width': 1280, 'height': 900}).new_page()
-    route_fonts(pg)
-    pg.on('dialog', lambda d: d.accept())
-    pg.goto(URL); pg.wait_for_load_state('networkidle')
-    pg.evaluate('localStorage.clear()'); pg.reload(); pg.wait_for_load_state('networkidle')
-    ok = pg.evaluate("""async () => { await document.fonts.ready;
-        await document.fonts.load("500 15px 'IBM Plex Mono'", "0.12");  // 最初の画面に等幅の数字が無いことがあるので先に読む
-        return [document.fonts.check("15px 'BIZ UDPGothic'", "実験計画法"), document.fonts.check("500 15px 'IBM Plex Mono'", "0.12")]; }""")
-    assert all(ok), f'フォント未読込: {ok}'
     OUT.mkdir(parents=True, exist_ok=True)
-    pg.click('nav.tabs button[data-tab=analysis]')
-    pg.click('#sampleTaguchi'); pg.wait_for_timeout(1200)
-    pg.click('#themeBtn'); pg.click('#themeBtn'); pg.click('#themeBtn')
-    pg.evaluate("document.querySelector('#toast').hidden = true")
-    shoot(pg, '#out', OUT / 'result.png', 1150)
-    pg.click('nav.tabs button[data-tab=plan]'); pg.wait_for_timeout(500)
-    shoot(pg, '#facSec', OUT / 'plan.png', 900)
+    for path, prefix, probe in [('index.html', '', '実験計画法'), ('en/index.html', 'en-', 'Design of Experiments')]:
+        pg = b.new_context(service_workers='block', viewport={'width': 1280, 'height': 900}).new_page()
+        route_fonts(pg)
+        pg.on('dialog', lambda d: d.accept())
+        pg.goto(URL.replace('index.html', path)); pg.wait_for_load_state('networkidle')
+        pg.evaluate('localStorage.clear()'); pg.reload(); pg.wait_for_load_state('networkidle')
+        ok = pg.evaluate("""async (s) => { await document.fonts.ready;
+            await document.fonts.load("500 15px 'IBM Plex Mono'", "0.12");  // 最初の画面に等幅の数字が無いことがあるので先に読む
+            return [document.fonts.check("15px 'BIZ UDPGothic'", s), document.fonts.check("500 15px 'IBM Plex Mono'", "0.12")]; }""", probe)
+        assert all(ok), f'フォント未読込: {ok}'
+        pg.click('nav.tabs button[data-tab=analysis]')
+        pg.click('#sampleTaguchi'); pg.wait_for_timeout(1200)
+        pg.click('#themeBtn'); pg.click('#themeBtn'); pg.click('#themeBtn')
+        pg.evaluate("document.querySelector('#toast').hidden = true")
+        shoot(pg, '#out', OUT / f'{prefix}result.png', 1150)
+        pg.click('nav.tabs button[data-tab=plan]'); pg.wait_for_timeout(500)
+        shoot(pg, '#facSec', OUT / f'{prefix}plan.png', 900)
     b.close()
-print('docs/screenshots/ に保存しました')
+print('docs/screenshots/ に保存しました（英語版は en-*.png）')
