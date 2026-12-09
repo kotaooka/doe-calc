@@ -275,5 +275,20 @@
   "交互作用{0}を残したまま、その主効果をプールしています。推定には主効果も含めます": "Interaction {0} is kept while its main effect is pooled. The estimates still include the main effect",
   "誤差の自由度が0です。効果の小さい項をプールしないと検定と区間推定ができません": "The error has 0 degrees of freedom. Pool the terms with small effects to run the tests and interval estimates",
   "誤差の自由度が{0}と小さいため、検定の検出力と区間推定の精度が低くなります": "The error has only {0} degrees of freedom, so the tests have low power and the interval estimates are imprecise",
-  "外れ値の可能性：実験No.{0}（残差が誤差の標準偏差の3倍を超えています）。記録・測定の誤りがないか確認してください": "Possible outlier runs: {0} (the residual exceeds 3 times the error standard deviation). Check for recording or measurement mistakes"
+  "外れ値の可能性：実験No.{0}（残差が誤差の標準偏差の3倍を超えています）。記録・測定の誤りがないか確認してください": "Possible outlier runs: {0} (the residual exceeds 3 times the error standard deviation). Check for recording or measurement mistakes",
+  "1回目": "Replicate 1",
+  "データ1の名前": "Name of value 1",
+  "2回目": "Replicate 2",
+  "データ2の名前": "Name of value 2",
+  "因子1の名前": "Name of factor 1",
+  "因子2の名前": "Name of factor 2",
+  "因子3の名前": "Name of factor 3",
+  "L4（4実験・2水準3列）": "L4 (4 runs, 3 two-level columns)",
+  "L8（8実験・2水準7列）": "L8 (8 runs, 7 two-level columns)",
+  "L9（9実験・3水準4列）": "L9 (9 runs, 4 three-level columns)",
+  "L12（12実験・2水準11列。交互作用は割り付けられない）": "L12 (12 runs, 11 two-level columns; no interactions can be assigned)",
+  "L16（16実験・2水準15列）": "L16 (16 runs, 15 two-level columns)",
+  "L18（18実験・2水準1列 ＋ 3水準7列。交互作用は列1×列2だけ）": "L18 (18 runs, 1 two-level + 7 three-level columns; the only interaction is column 1 × column 2)",
+  "L8：8実験 × データ2個 ＝ 16回の測定。誤差の自由度（行ごとの指標の解析）：4": "L8: 8 runs × 2 values = 16 measurements. Error degrees of freedom (per-run analysis): 4",
+  "8実験 × 2回の全16回を、ランダムな順番で行います。同じ条件をまとめて続けて行うと、時間とともに変わる要因（温度・材料・慣れ）が因子の効果に混ざるためです。": "Do all 16 measurements (8 runs × 2 replicates) in random order. If the same condition is run several times in a row, things that change over time (temperature, material, operator learning) mix into the factor effects."
 }

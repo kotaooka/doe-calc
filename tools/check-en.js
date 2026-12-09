@@ -122,10 +122,34 @@ const STEPS = [
   if (link[0] !== '../' || link[1] !== '日本語' || link[2] !== 'https://kotaooka.github.io/qc-workbench/en/') problems.push('言語のリンクが違う: ' + link);
   const jlink = await ja.evaluate(() => { const a = document.querySelector('a.lang'); return [a.getAttribute('href'), a.textContent]; });
   if (jlink[0] !== 'en/' || jlink[1] !== 'English') problems.push('日本語版の言語のリンクが違う: ' + jlink);
+  const LATE = ['#arraySel', '#charHint', '#outerSeg', '#outerHint', '#outerNames', '#facBody', '#interList', '#asgLog', '#colBody', '#orderHint', '#orderTbl'];
+  let shifts = 0;
+  for (const lang of ['', 'en/']) {
+    const fresh = fs.readFileSync(path.join(ROOT, lang, 'index.html'), 'utf8');
+    for (const width of [390, 1280]) {
+      const c2 = await browser.newContext({ serviceWorkers: 'block', viewport: { width, height: 800 } });
+      await c2.route(/\.js$/, async r => { await new Promise(z => setTimeout(z, 400)); await r.continue(); });
+      await c2.addInitScript(() => { window.__cls = 0; new PerformanceObserver(l => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__cls += e.value; }).observe({ type: 'layout-shift', buffered: true }); });
+      const pg = await c2.newPage();
+      await pg.goto(base + lang, { waitUntil: 'networkidle' });
+      await pg.waitForTimeout(500);
+      const r = await pg.evaluate(([html, sels]) => {
+        const doc = new DOMParser().parseFromString(html, 'text/html');
+        const norm = s => s.replace(/ selected(="")?/g, '');
+        const vals = ['#charSel', '#arraySel', '#kIn'].map(s => [s, doc.querySelector(s).value, document.querySelector(s).value]).filter(([, a, b]) => a !== b);
+        return { cls: window.__cls, vals, diff: sels.filter(s => norm(doc.querySelector(s).outerHTML) !== norm(document.querySelector(s).outerHTML)) };
+      }, [fresh, LATE]);
+      if (r.cls > 0.02) problems.push(`開いた直後に画面がずれる（${lang || 'ja/'} ${width}px、JS を 400 ms 遅らせて CLS ${r.cls.toFixed(3)}）`);
+      if (width === 1280 && r.diff.length) problems.push(`HTML に書いた最初の表示が、スクリプトが入れる中身と違う（${lang || 'ja/'}）: ${r.diff.join(' ')}`);
+      if (width === 1280 && r.vals.length) problems.push(`HTML で選んだ既定の値が、スクリプトの既定と違う（${lang || 'ja/'}）: ${r.vals.map(v => v.join(' ')).join('、')}`);
+      shifts++;
+      await c2.close();
+    }
+  }
   await browser.close();
   srv.close();
   errors.forEach(e => problems.push('コンソールのエラー ' + e));
-  console.log(`日英の比較 ${steps} 通りの操作、数値 ${compared} 個`);
+  console.log(`日英の比較 ${steps} 通りの操作、数値 ${compared} 個、開いた直後のずれの確認 ${shifts} 回`);
   if (problems.length) { problems.forEach(p => console.log('✕ ' + p)); process.exit(1); }
   console.log('問題なし');
 })();

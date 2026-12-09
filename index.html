@@ -351,45 +351,69 @@ table.grid td.rn .lvs { color: var(--muted); font-size: .72rem; margin-left: 6px
         <label class="field"><span class="lbl">特性の種類</span><select id="charSel">
           <option value="smaller">望小特性（小さいほど良い）</option>
           <option value="larger">望大特性（大きいほど良い）</option>
-          <option value="nominal1">望目特性タイプI（目標値に合わせる・正の値）</option>
+          <option value="nominal1" selected>望目特性タイプI（目標値に合わせる・正の値）</option>
           <option value="nominal2">望目特性タイプII（目標値に合わせる・0をまたぐ値）</option>
         </select></label>
-        <label class="field"><span class="lbl">直交表</span><select id="arraySel"></select></label>
+        <label class="field"><span class="lbl">直交表</span><select id="arraySel"><option value="L4">L4（4実験・2水準3列）</option><option value="L8" selected>L8（8実験・2水準7列）</option><option value="L9">L9（9実験・3水準4列）</option><option value="L12">L12（12実験・2水準11列。交互作用は割り付けられない）</option><option value="L16">L16（16実験・2水準15列）</option><option value="L18">L18（18実験・2水準1列 ＋ 3水準7列。交互作用は列1×列2だけ）</option></select></label>
       </div>
-      <p class="hint" id="charHint"></p>
+      <p class="hint" id="charHint">SN比η = 10 log₁₀[(Sm − Ve)/n ÷ Ve]、感度S = 10 log₁₀[(Sm − Ve)/n]。ばらつきが平均に比例する正の値（寸法・重さなど）。1つの実験でデータが2個以上必要です。</p>
       <div class="sub">
         <div class="row">
           <span class="lbl">1つの実験で取るデータ</span>
-          <div class="seg" id="outerSeg"><button type="button" data-v="repeat">繰り返し</button><button type="button" data-v="noise">誤差因子の調合</button></div>
-          <label class="field" style="flex-direction:row;align-items:center;gap:6px"><span class="lbl">データ数</span><input type="number" id="kIn" min="1" max="10" step="1" style="width:5em"></label>
+          <div class="seg" id="outerSeg"><button type="button" data-v="repeat" aria-pressed="true">繰り返し</button><button type="button" data-v="noise" aria-pressed="false">誤差因子の調合</button></div>
+          <label class="field" style="flex-direction:row;align-items:center;gap:6px"><span class="lbl">データ数</span><input type="number" id="kIn" value="2" min="1" max="10" step="1" style="width:5em"></label>
         </div>
-        <p class="hint" id="outerHint"></p>
-        <div class="outer-names" id="outerNames"></div>
+        <p class="hint" id="outerHint">同じ条件で繰り返して測ります。平均の分散分析は全データで行い、繰り返しの誤差を誤差に含めます。</p>
+        <div class="outer-names" id="outerNames"><input type="text" data-oname="0" size="6" value="" placeholder="1回目" aria-label="データ1の名前"><input type="text" data-oname="1" size="6" value="" placeholder="2回目" aria-label="データ2の名前"></div>
       </div>
     </div>
 
     <div class="box" id="facSec">
       <h2><span class="step">2</span>因子と割り付け</h2>
       <p class="hint">水準の欄には実際の値を入れます（例：180、200、220）。列は「自動」にすると、交互作用の列と重ならないように割り付けます。</p>
-      <div class="tbl-wrap"><table class="fac"><thead><tr><th class="l">因子</th><th class="l">単位</th><th class="l">水準数</th><th class="l">水準1</th><th class="l">水準2</th><th class="l">水準3</th><th class="l">列</th><th class="l">擬水準</th><th></th></tr></thead><tbody id="facBody"></tbody></table></div>
+      <div class="tbl-wrap"><table class="fac"><thead><tr><th class="l">因子</th><th class="l">単位</th><th class="l">水準数</th><th class="l">水準1</th><th class="l">水準2</th><th class="l">水準3</th><th class="l">列</th><th class="l">擬水準</th><th></th></tr></thead><tbody id="facBody"><tr>
+        <td class="l"><input type="text" class="nm" data-f="0" data-k="name" value="A" aria-label="因子1の名前"></td>
+        <td class="l"><input type="text" class="un" data-f="0" data-k="unit" value="" placeholder="単位" aria-label="単位"></td>
+        <td class="l"><select data-f="0" data-k="nlev" aria-label="水準数"><option value="2" selected="">2</option><option value="3">3</option></select></td>
+        <td class="l"><input type="text" class="lv" data-f="0" data-k="lv0" value="" placeholder="水準1" aria-label="水準1"></td><td class="l"><input type="text" class="lv" data-f="0" data-k="lv1" value="" placeholder="水準2" aria-label="水準2"></td><td class="l"></td>
+        <td class="l"><select data-f="0" data-k="col" aria-label="列"><option value="auto">自動</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option></select> <span class="hint">→ 1</span></td>
+        <td class="ps"></td>
+        <td><button class="del" type="button" data-delf="0" title="この因子を削除" aria-label="削除">×</button></td>
+      </tr><tr>
+        <td class="l"><input type="text" class="nm" data-f="1" data-k="name" value="B" aria-label="因子2の名前"></td>
+        <td class="l"><input type="text" class="un" data-f="1" data-k="unit" value="" placeholder="単位" aria-label="単位"></td>
+        <td class="l"><select data-f="1" data-k="nlev" aria-label="水準数"><option value="2" selected="">2</option><option value="3">3</option></select></td>
+        <td class="l"><input type="text" class="lv" data-f="1" data-k="lv0" value="" placeholder="水準1" aria-label="水準1"></td><td class="l"><input type="text" class="lv" data-f="1" data-k="lv1" value="" placeholder="水準2" aria-label="水準2"></td><td class="l"></td>
+        <td class="l"><select data-f="1" data-k="col" aria-label="列"><option value="auto">自動</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option></select> <span class="hint">→ 2</span></td>
+        <td class="ps"></td>
+        <td><button class="del" type="button" data-delf="1" title="この因子を削除" aria-label="削除">×</button></td>
+      </tr><tr>
+        <td class="l"><input type="text" class="nm" data-f="2" data-k="name" value="C" aria-label="因子3の名前"></td>
+        <td class="l"><input type="text" class="un" data-f="2" data-k="unit" value="" placeholder="単位" aria-label="単位"></td>
+        <td class="l"><select data-f="2" data-k="nlev" aria-label="水準数"><option value="2" selected="">2</option><option value="3">3</option></select></td>
+        <td class="l"><input type="text" class="lv" data-f="2" data-k="lv0" value="" placeholder="水準1" aria-label="水準1"></td><td class="l"><input type="text" class="lv" data-f="2" data-k="lv1" value="" placeholder="水準2" aria-label="水準2"></td><td class="l"></td>
+        <td class="l"><select data-f="2" data-k="col" aria-label="列"><option value="auto">自動</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option></select> <span class="hint">→ 3</span></td>
+        <td class="ps"></td>
+        <td><button class="del" type="button" data-delf="2" title="この因子を削除" aria-label="削除">×</button></td>
+      </tr></tbody></table></div>
       <div class="tools"><button class="btn" type="button" id="addFac">因子を追加</button></div>
       <h3 class="sec">交互作用</h3>
-      <div class="inter-list" id="interList"></div>
+      <div class="inter-list" id="interList"><p class="hint">なし（交互作用を調べないときは空のままにします）</p></div>
       <div class="tools"><button class="btn" type="button" id="addInter">交互作用を追加</button></div>
       <h3 class="sec">割り付けの結果</h3>
-      <ul class="log" id="asgLog"></ul>
-      <div class="tbl-wrap"><table class="cols"><thead><tr><th>列</th><th>水準数</th><th class="l">割り付け</th><th class="l">この列に現れる、割り付けていない交互作用</th></tr></thead><tbody id="colBody"></tbody></table></div>
+      <ul class="log" id="asgLog"><li class="info">L8：8実験 × データ2個 ＝ 16回の測定。誤差の自由度（行ごとの指標の解析）：4</li><li class="warn">割り付けた列に、割り付けていない交互作用が現れる（交絡する）列があります。その交互作用がないと考えてよいか確認してください</li></ul>
+      <div class="tbl-wrap"><table class="cols"><thead><tr><th>列</th><th>水準数</th><th class="l">割り付け</th><th class="l">この列に現れる、割り付けていない交互作用</th></tr></thead><tbody id="colBody"><tr><td class="num">1</td><td class="num">2</td><td class="use-f">A</td><td class="alias">B×C</td></tr><tr><td class="num">2</td><td class="num">2</td><td class="use-f">B</td><td class="alias">A×C</td></tr><tr><td class="num">3</td><td class="num">2</td><td class="use-f">C</td><td class="alias">A×B</td></tr><tr><td class="num">4</td><td class="num">2</td><td class="use-e">空き（誤差）</td><td class="alias none">―</td></tr><tr><td class="num">5</td><td class="num">2</td><td class="use-e">空き（誤差）</td><td class="alias none">―</td></tr><tr><td class="num">6</td><td class="num">2</td><td class="use-e">空き（誤差）</td><td class="alias none">―</td></tr><tr><td class="num">7</td><td class="num">2</td><td class="use-e">空き（誤差）</td><td class="alias none">―</td></tr></tbody></table></div>
     </div>
 
     <div class="box" id="orderSec">
       <h2><span class="step">3</span>実験順序表</h2>
-      <p class="hint" id="orderHint"></p>
+      <p class="hint" id="orderHint">8実験 × 2回の全16回を、ランダムな順番で行います。同じ条件をまとめて続けて行うと、時間とともに変わる要因（温度・材料・慣れ）が因子の効果に混ざるためです。</p>
       <div class="tools no-print">
         <button class="btn" type="button" id="shuffleBtn">順番を並べ替え直す</button>
         <button class="btn" type="button" id="orderCsv">CSVで保存</button>
         <button class="btn" type="button" id="orderPrint">順序表を印刷</button>
       </div>
-      <div class="tbl-wrap" id="orderTbl"></div>
+      <div class="tbl-wrap" id="orderTbl"><table class="order"><thead><tr><th class="">順番</th><th class="">実験No.</th><th class="l">回</th><th class="l">A</th><th class="l">B</th><th class="l">C</th></tr></thead><tbody><tr><td class="run">1</td><td class="num">8</td><td class="l">2回目</td><td class="l">水準2</td><td class="l">水準2</td><td class="l">水準1</td></tr><tr><td class="run">2</td><td class="num">1</td><td class="l">1回目</td><td class="l">水準1</td><td class="l">水準1</td><td class="l">水準1</td></tr><tr><td class="run">3</td><td class="num">4</td><td class="l">2回目</td><td class="l">水準1</td><td class="l">水準2</td><td class="l">水準2</td></tr><tr><td class="run">4</td><td class="num">3</td><td class="l">2回目</td><td class="l">水準1</td><td class="l">水準2</td><td class="l">水準2</td></tr><tr><td class="run">5</td><td class="num">2</td><td class="l">2回目</td><td class="l">水準1</td><td class="l">水準1</td><td class="l">水準1</td></tr><tr><td class="run">6</td><td class="num">8</td><td class="l">1回目</td><td class="l">水準2</td><td class="l">水準2</td><td class="l">水準1</td></tr><tr><td class="run">7</td><td class="num">5</td><td class="l">2回目</td><td class="l">水準2</td><td class="l">水準1</td><td class="l">水準2</td></tr><tr><td class="run">8</td><td class="num">6</td><td class="l">2回目</td><td class="l">水準2</td><td class="l">水準1</td><td class="l">水準2</td></tr><tr><td class="run">9</td><td class="num">5</td><td class="l">1回目</td><td class="l">水準2</td><td class="l">水準1</td><td class="l">水準2</td></tr><tr><td class="run">10</td><td class="num">7</td><td class="l">2回目</td><td class="l">水準2</td><td class="l">水準2</td><td class="l">水準1</td></tr><tr><td class="run">11</td><td class="num">7</td><td class="l">1回目</td><td class="l">水準2</td><td class="l">水準2</td><td class="l">水準1</td></tr><tr><td class="run">12</td><td class="num">4</td><td class="l">1回目</td><td class="l">水準1</td><td class="l">水準2</td><td class="l">水準2</td></tr><tr><td class="run">13</td><td class="num">1</td><td class="l">2回目</td><td class="l">水準1</td><td class="l">水準1</td><td class="l">水準1</td></tr><tr><td class="run">14</td><td class="num">6</td><td class="l">1回目</td><td class="l">水準2</td><td class="l">水準1</td><td class="l">水準2</td></tr><tr><td class="run">15</td><td class="num">2</td><td class="l">1回目</td><td class="l">水準1</td><td class="l">水準1</td><td class="l">水準1</td></tr><tr><td class="run">16</td><td class="num">3</td><td class="l">1回目</td><td class="l">水準1</td><td class="l">水準2</td><td class="l">水準2</td></tr></tbody></table></div>
     </div>
   </section>
 
