@@ -1,4 +1,4 @@
-const VERSION = 'v1.1.1';
+const VERSION = 'v1.1.2';
 const APP_CACHE = `doe-calc-${VERSION}`;
 const FONT_CACHE = 'doe-calc-fonts';
 
@@ -16,6 +16,7 @@ const ASSETS = [
   './js/table.js',
   './js/charts.js',
   './manifest.webmanifest',
+  './en/manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',
