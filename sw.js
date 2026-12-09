@@ -1,4 +1,4 @@
-const VERSION = 'v1.1.0';
+const VERSION = 'v1.1.1';
 const APP_CACHE = `doe-calc-${VERSION}`;
 const FONT_CACHE = 'doe-calc-fonts';
 

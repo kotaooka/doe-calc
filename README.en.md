@@ -62,7 +62,7 @@ It also supports the Taguchi method's <b>S/N ratio</b>, <b>two-step optimization
 
 ## Calculation definitions
 
-The formulas and the standards and references they come from are on the **Methods** tab of the app (source: [docs/explanation.en.md](docs/explanation.en.md)).
+The formulas and the standards and references they come from are on the **Guide** tab of the app (source: [docs/explanation.en.md](docs/explanation.en.md)).
 
 ## Notes on use
 

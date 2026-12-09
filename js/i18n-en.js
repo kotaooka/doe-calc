@@ -248,7 +248,7 @@ window.I18N_EN = {
   "要因効果図_{0}": "main-effects_{0}",
   "要因効果図：{0}": "Main effects plot: {0}",
   "解析": "Analysis",
-  "解説": "Methods",
+  "解説": "Guide",
   "計画": "Plan",
   "計画の要約": "Plan summary",
   "計画タブの「因子と割り付け」を直してください。": "Fix \"Factors and assignment\" on the Plan tab.",
