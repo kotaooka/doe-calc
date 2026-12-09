@@ -221,6 +221,7 @@ window.I18N_EN = {
   "直交表": "Orthogonal array",
   "直交表{0}はありません": "There is no orthogonal array {0}",
   "直交表の指定が不正です": "The orthogonal array is not valid",
+  "直交表への割り付け、分散分析、タグチメソッドの SN比と 2 段階設計、最適条件の推定と確認実験": "Orthogonal array assignment, ANOVA, Taguchi S/N ratios with two-step optimization, optimum condition estimates, and confirmation runs",
   "直交表・タグチメソッド": "Orthogonal arrays, Taguchi method",
   "直交表（L4〜L18）への割り付け、実験順序表、分散分析、タグチメソッドのSN比と2段階設計、最適条件の推定と確認実験までをブラウザだけで計算する": "Assigns factors to orthogonal arrays (L4 to L18), makes a run order table, and computes ANOVA, Taguchi S/N ratios with two-step optimization, optimum condition estimates, and confirmation runs, all in your browser",
   "硬化時間": "Cure time",

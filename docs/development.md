@@ -19,6 +19,7 @@ js/charts.js           目盛り・色の置き換え・PNG 保存（cpk-calc �
 js/app.js              画面処理
 sw.js                  オフライン用のキャッシュ処理（Service Worker）
 manifest.webmanifest   アプリとして追加するための設定
+en/manifest.webmanifest 英語版をアプリとして追加するための設定。tools/make-en.js が manifest.webmanifest と i18n/en.json から作る（手で直さない）
 icons/                 アプリアイコン（tools/make_icons.py で作成）
 og.png / og-en.png     SNS 用の画像（tools/make_og.py で作成。英語は --en）
 docs/explanation.md    「解説」タブの原稿
@@ -26,7 +27,7 @@ docs/explanation.en.md 英語版の「解説」タブ（Methods）の原稿
 README.en.md           英語の README
 docs/screenshots/      README 用のスクリーンショット（tools/screenshots.py で撮影）
 tools/build.py         解説を index.html に埋め込み、英語の解説 i18n/explanation.en.html を作る
-tools/make-en.js       英語版（en/index.html・js/i18n-en.js）を作る
+tools/make-en.js       英語版（en/index.html・en/manifest.webmanifest・js/i18n-en.js）を作る
 tools/i18n-scan.js     JS の日本語の文を集める（テストと make-en が使う）
 tools/check-en.js      日本語版と英語版の画面をブラウザで比べる（Playwright）
 tests/                 テスト（下記）
