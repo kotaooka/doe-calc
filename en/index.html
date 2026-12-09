@@ -352,45 +352,69 @@ table.grid td.rn .lvs { color: var(--muted); font-size: .72rem; margin-left: 6px
         <label class="field"><span class="lbl">Type of characteristic</span><select id="charSel">
           <option value="smaller">Smaller-the-better</option>
           <option value="larger">Larger-the-better</option>
-          <option value="nominal1">Nominal-the-best type I (hit a target, positive values)</option>
+          <option value="nominal1" selected>Nominal-the-best type I (hit a target, positive values)</option>
           <option value="nominal2">Nominal-the-best type II (hit a target, values crossing 0)</option>
         </select></label>
-        <label class="field"><span class="lbl">Orthogonal array</span><select id="arraySel"></select></label>
+        <label class="field"><span class="lbl">Orthogonal array</span><select id="arraySel"><option value="L4">L4 (4 runs, 3 two-level columns)</option><option value="L8" selected>L8 (8 runs, 7 two-level columns)</option><option value="L9">L9 (9 runs, 4 three-level columns)</option><option value="L12">L12 (12 runs, 11 two-level columns; no interactions can be assigned)</option><option value="L16">L16 (16 runs, 15 two-level columns)</option><option value="L18">L18 (18 runs, 1 two-level + 7 three-level columns; the only interaction is column 1 × column 2)</option></select></label>
       </div>
-      <p class="hint" id="charHint"></p>
+      <p class="hint" id="charHint">S/N ratio η = 10 log₁₀[(Sm − Ve)/n ÷ Ve], sensitivity S = 10 log₁₀[(Sm − Ve)/n]. For positive values whose variation is proportional to the mean (dimensions, weight, and so on). Each run needs 2 or more values.</p>
       <div class="sub">
         <div class="row">
           <span class="lbl">Data taken in each run</span>
-          <div class="seg" id="outerSeg"><button type="button" data-v="repeat">Replicates</button><button type="button" data-v="noise">Compounded noise factor</button></div>
-          <label class="field" style="flex-direction:row;align-items:center;gap:6px"><span class="lbl">Values per run</span><input type="number" id="kIn" min="1" max="10" step="1" style="width:5em"></label>
+          <div class="seg" id="outerSeg"><button type="button" data-v="repeat" aria-pressed="true">Replicates</button><button type="button" data-v="noise" aria-pressed="false">Compounded noise factor</button></div>
+          <label class="field" style="flex-direction:row;align-items:center;gap:6px"><span class="lbl">Values per run</span><input type="number" id="kIn" value="2" min="1" max="10" step="1" style="width:5em"></label>
         </div>
-        <p class="hint" id="outerHint"></p>
-        <div class="outer-names" id="outerNames"></div>
+        <p class="hint" id="outerHint">Measure repeatedly under the same condition. The ANOVA of the mean uses all the data and includes the replication error in the error.</p>
+        <div class="outer-names" id="outerNames"><input type="text" data-oname="0" size="6" value="" placeholder="Replicate 1" aria-label="Name of value 1"><input type="text" data-oname="1" size="6" value="" placeholder="Replicate 2" aria-label="Name of value 2"></div>
       </div>
     </div>
 
     <div class="box" id="facSec">
       <h2><span class="step">2</span>Factors and assignment</h2>
       <p class="hint">Enter the actual values of the levels (e.g. 180, 200, 220). With the column set to &quot;Auto&quot;, factors are assigned so that they do not overlap the interaction columns.</p>
-      <div class="tbl-wrap"><table class="fac"><thead><tr><th class="l">Factor</th><th class="l">Unit</th><th class="l">Levels</th><th class="l">Level 1</th><th class="l">Level 2</th><th class="l">Level 3</th><th class="l">Column</th><th class="l">Dummy level</th><th></th></tr></thead><tbody id="facBody"></tbody></table></div>
+      <div class="tbl-wrap"><table class="fac"><thead><tr><th class="l">Factor</th><th class="l">Unit</th><th class="l">Levels</th><th class="l">Level 1</th><th class="l">Level 2</th><th class="l">Level 3</th><th class="l">Column</th><th class="l">Dummy level</th><th></th></tr></thead><tbody id="facBody"><tr>
+        <td class="l"><input type="text" class="nm" data-f="0" data-k="name" value="A" aria-label="Name of factor 1"></td>
+        <td class="l"><input type="text" class="un" data-f="0" data-k="unit" value="" placeholder="Unit" aria-label="Unit"></td>
+        <td class="l"><select data-f="0" data-k="nlev" aria-label="Levels"><option value="2" selected="">2</option><option value="3">3</option></select></td>
+        <td class="l"><input type="text" class="lv" data-f="0" data-k="lv0" value="" placeholder="Level 1" aria-label="Level 1"></td><td class="l"><input type="text" class="lv" data-f="0" data-k="lv1" value="" placeholder="Level 2" aria-label="Level 2"></td><td class="l"></td>
+        <td class="l"><select data-f="0" data-k="col" aria-label="Column"><option value="auto">Auto</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option></select> <span class="hint">→ 1</span></td>
+        <td class="ps"></td>
+        <td><button class="del" type="button" data-delf="0" title="Delete this factor" aria-label="Delete">×</button></td>
+      </tr><tr>
+        <td class="l"><input type="text" class="nm" data-f="1" data-k="name" value="B" aria-label="Name of factor 2"></td>
+        <td class="l"><input type="text" class="un" data-f="1" data-k="unit" value="" placeholder="Unit" aria-label="Unit"></td>
+        <td class="l"><select data-f="1" data-k="nlev" aria-label="Levels"><option value="2" selected="">2</option><option value="3">3</option></select></td>
+        <td class="l"><input type="text" class="lv" data-f="1" data-k="lv0" value="" placeholder="Level 1" aria-label="Level 1"></td><td class="l"><input type="text" class="lv" data-f="1" data-k="lv1" value="" placeholder="Level 2" aria-label="Level 2"></td><td class="l"></td>
+        <td class="l"><select data-f="1" data-k="col" aria-label="Column"><option value="auto">Auto</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option></select> <span class="hint">→ 2</span></td>
+        <td class="ps"></td>
+        <td><button class="del" type="button" data-delf="1" title="Delete this factor" aria-label="Delete">×</button></td>
+      </tr><tr>
+        <td class="l"><input type="text" class="nm" data-f="2" data-k="name" value="C" aria-label="Name of factor 3"></td>
+        <td class="l"><input type="text" class="un" data-f="2" data-k="unit" value="" placeholder="Unit" aria-label="Unit"></td>
+        <td class="l"><select data-f="2" data-k="nlev" aria-label="Levels"><option value="2" selected="">2</option><option value="3">3</option></select></td>
+        <td class="l"><input type="text" class="lv" data-f="2" data-k="lv0" value="" placeholder="Level 1" aria-label="Level 1"></td><td class="l"><input type="text" class="lv" data-f="2" data-k="lv1" value="" placeholder="Level 2" aria-label="Level 2"></td><td class="l"></td>
+        <td class="l"><select data-f="2" data-k="col" aria-label="Column"><option value="auto">Auto</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option></select> <span class="hint">→ 3</span></td>
+        <td class="ps"></td>
+        <td><button class="del" type="button" data-delf="2" title="Delete this factor" aria-label="Delete">×</button></td>
+      </tr></tbody></table></div>
       <div class="tools"><button class="btn" type="button" id="addFac">Add factor</button></div>
       <h3 class="sec">Interactions</h3>
-      <div class="inter-list" id="interList"></div>
+      <div class="inter-list" id="interList"><p class="hint">None (leave this empty if you do not study interactions)</p></div>
       <div class="tools"><button class="btn" type="button" id="addInter">Add interaction</button></div>
       <h3 class="sec">Assignment result</h3>
-      <ul class="log" id="asgLog"></ul>
-      <div class="tbl-wrap"><table class="cols"><thead><tr><th>Column</th><th>Levels</th><th class="l">Assigned to</th><th class="l">Unassigned interactions that appear in this column</th></tr></thead><tbody id="colBody"></tbody></table></div>
+      <ul class="log" id="asgLog"><li class="info">L8: 8 runs × 2 values = 16 measurements. Error degrees of freedom (per-run analysis): 4</li><li class="warn">An unassigned interaction appears in some assigned columns (they are confounded). Check that you can assume those interactions do not exist</li></ul>
+      <div class="tbl-wrap"><table class="cols"><thead><tr><th>Column</th><th>Levels</th><th class="l">Assigned to</th><th class="l">Unassigned interactions that appear in this column</th></tr></thead><tbody id="colBody"><tr><td class="num">1</td><td class="num">2</td><td class="use-f">A</td><td class="alias">B×C</td></tr><tr><td class="num">2</td><td class="num">2</td><td class="use-f">B</td><td class="alias">A×C</td></tr><tr><td class="num">3</td><td class="num">2</td><td class="use-f">C</td><td class="alias">A×B</td></tr><tr><td class="num">4</td><td class="num">2</td><td class="use-e">Empty (error)</td><td class="alias none">―</td></tr><tr><td class="num">5</td><td class="num">2</td><td class="use-e">Empty (error)</td><td class="alias none">―</td></tr><tr><td class="num">6</td><td class="num">2</td><td class="use-e">Empty (error)</td><td class="alias none">―</td></tr><tr><td class="num">7</td><td class="num">2</td><td class="use-e">Empty (error)</td><td class="alias none">―</td></tr></tbody></table></div>
     </div>
 
     <div class="box" id="orderSec">
       <h2><span class="step">3</span>Run order table</h2>
-      <p class="hint" id="orderHint"></p>
+      <p class="hint" id="orderHint">Do all 16 measurements (8 runs × 2 replicates) in random order. If the same condition is run several times in a row, things that change over time (temperature, material, operator learning) mix into the factor effects.</p>
       <div class="tools no-print">
         <button class="btn" type="button" id="shuffleBtn">Reshuffle the order</button>
         <button class="btn" type="button" id="orderCsv">Save as CSV</button>
         <button class="btn" type="button" id="orderPrint">Print run order</button>
       </div>
-      <div class="tbl-wrap" id="orderTbl"></div>
+      <div class="tbl-wrap" id="orderTbl"><table class="order"><thead><tr><th class="">Order</th><th class="">Run</th><th class="l">Replicate</th><th class="l">A</th><th class="l">B</th><th class="l">C</th></tr></thead><tbody><tr><td class="run">1</td><td class="num">8</td><td class="l">Replicate 2</td><td class="l">Level 2</td><td class="l">Level 2</td><td class="l">Level 1</td></tr><tr><td class="run">2</td><td class="num">1</td><td class="l">Replicate 1</td><td class="l">Level 1</td><td class="l">Level 1</td><td class="l">Level 1</td></tr><tr><td class="run">3</td><td class="num">4</td><td class="l">Replicate 2</td><td class="l">Level 1</td><td class="l">Level 2</td><td class="l">Level 2</td></tr><tr><td class="run">4</td><td class="num">3</td><td class="l">Replicate 2</td><td class="l">Level 1</td><td class="l">Level 2</td><td class="l">Level 2</td></tr><tr><td class="run">5</td><td class="num">2</td><td class="l">Replicate 2</td><td class="l">Level 1</td><td class="l">Level 1</td><td class="l">Level 1</td></tr><tr><td class="run">6</td><td class="num">8</td><td class="l">Replicate 1</td><td class="l">Level 2</td><td class="l">Level 2</td><td class="l">Level 1</td></tr><tr><td class="run">7</td><td class="num">5</td><td class="l">Replicate 2</td><td class="l">Level 2</td><td class="l">Level 1</td><td class="l">Level 2</td></tr><tr><td class="run">8</td><td class="num">6</td><td class="l">Replicate 2</td><td class="l">Level 2</td><td class="l">Level 1</td><td class="l">Level 2</td></tr><tr><td class="run">9</td><td class="num">5</td><td class="l">Replicate 1</td><td class="l">Level 2</td><td class="l">Level 1</td><td class="l">Level 2</td></tr><tr><td class="run">10</td><td class="num">7</td><td class="l">Replicate 2</td><td class="l">Level 2</td><td class="l">Level 2</td><td class="l">Level 1</td></tr><tr><td class="run">11</td><td class="num">7</td><td class="l">Replicate 1</td><td class="l">Level 2</td><td class="l">Level 2</td><td class="l">Level 1</td></tr><tr><td class="run">12</td><td class="num">4</td><td class="l">Replicate 1</td><td class="l">Level 1</td><td class="l">Level 2</td><td class="l">Level 2</td></tr><tr><td class="run">13</td><td class="num">1</td><td class="l">Replicate 2</td><td class="l">Level 1</td><td class="l">Level 1</td><td class="l">Level 1</td></tr><tr><td class="run">14</td><td class="num">6</td><td class="l">Replicate 1</td><td class="l">Level 2</td><td class="l">Level 1</td><td class="l">Level 2</td></tr><tr><td class="run">15</td><td class="num">2</td><td class="l">Replicate 1</td><td class="l">Level 1</td><td class="l">Level 1</td><td class="l">Level 1</td></tr><tr><td class="run">16</td><td class="num">3</td><td class="l">Replicate 1</td><td class="l">Level 1</td><td class="l">Level 2</td><td class="l">Level 2</td></tr></tbody></table></div>
     </div>
   </section>
 
