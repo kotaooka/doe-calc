@@ -1,6 +1,6 @@
 {
   "name": "Design of Experiments",
-  "short_name": "Design of Experiments",
+  "short_name": "DOE",
   "description": "Orthogonal array assignment, ANOVA, Taguchi S/N ratios with two-step optimization, optimum condition estimates, and confirmation runs",
   "lang": "en",
   "id": "./",
