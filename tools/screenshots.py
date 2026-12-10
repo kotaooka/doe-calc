@@ -60,6 +60,7 @@ with sync_playwright() as p:
         pg.goto(URL.replace('index.html', path)); pg.wait_for_load_state('networkidle')
         pg.evaluate('localStorage.clear()'); pg.reload(); pg.wait_for_load_state('networkidle')
         ok = pg.evaluate("""async (s) => { await document.fonts.ready;
+            await document.fonts.load("15px 'BIZ UDPGothic'", s);
             await document.fonts.load("500 15px 'IBM Plex Mono'", "0.12");  // 最初の画面に等幅の数字が無いことがあるので先に読む
             return [document.fonts.check("15px 'BIZ UDPGothic'", s), document.fonts.check("500 15px 'IBM Plex Mono'", "0.12")]; }""", probe)
         assert all(ok), f'フォント未読込: {ok}'
