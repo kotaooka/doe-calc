@@ -1,46 +1,17 @@
-import functools, http.server, re, sys, threading
-from pathlib import Path
 from playwright.sync_api import sync_playwright
-
-# ---- ここから QC Workbench の撮影で共通（qc-workbench-new-tool の references/images.md） ----
-ROOT = Path(__file__).resolve().parent.parent
-SITE = ROOT
-OUT = ROOT / 'docs' / 'screenshots'
-FONT_DIR = Path(sys.argv[1] if len(sys.argv) > 1 else 'fonts')
-
-
-class Quiet(http.server.SimpleHTTPRequestHandler):
-    def log_message(self, *args):
-        pass
-
-
-def serve():
-    srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=str(SITE)))
-    threading.Thread(target=srv.serve_forever, daemon=True).start()
-    return f'http://127.0.0.1:{srv.server_port}/index.html'
-
+from qcw_shot import FONT_CHECK, OUT, open_page, serve
 
 URL = serve()
 
 
-def font_css():
-    css = ''
-    for pkg, files in [('biz-udpgothic', ['400.css', '700.css']), ('ibm-plex-mono', ['500.css'])]:
-        base = next(FONT_DIR.glob(f'fontsource-{pkg}-*/package'))
-        for f in files:
-            css += re.sub(r'url\(\./files/([^)]+)\)', lambda m: f'url(https://fonts.local/{pkg}/{m.group(1)})', (base / f).read_text(encoding='utf-8'))
-    return css
-
-
-def route_fonts(page):
-    css = font_css()
-    page.route('https://fonts.googleapis.com/**', lambda r: r.fulfill(status=200, content_type='text/css', body=css))
-    def serve_font(r):
-        pkg, name = r.request.url.split('https://fonts.local/')[1].split('/', 1)
-        path = next(FONT_DIR.glob(f'fontsource-{pkg}-*/package/files')) / name
-        r.fulfill(status=200, content_type='font/woff2' if name.endswith('woff2') else 'font/woff', body=path.read_bytes())
-    page.route('https://fonts.local/**', serve_font)
-# ---- ここまで共通 ----
+def open_at(b, path, **ctx):
+    probe = 'Design of Experiments' if path.startswith('en/') else '実験計画法'
+    pg = open_page(b, URL + path, probe, '0.12', **ctx)
+    pg.on('dialog', lambda d: d.accept())
+    pg.evaluate('localStorage.clear()'); pg.reload(); pg.wait_for_load_state('networkidle')
+    ok = pg.evaluate(FONT_CHECK, [probe, '0.12'])
+    assert all(ok), f'フォント未読込: {ok}'
+    return pg
 
 
 def shoot(page, selector, path, height):
@@ -53,17 +24,8 @@ def shoot(page, selector, path, height):
 with sync_playwright() as p:
     b = p.chromium.launch()
     OUT.mkdir(parents=True, exist_ok=True)
-    for path, prefix, probe in [('index.html', '', '実験計画法'), ('en/index.html', 'en-', 'Design of Experiments')]:
-        pg = b.new_context(service_workers='block', viewport={'width': 1280, 'height': 900}).new_page()
-        route_fonts(pg)
-        pg.on('dialog', lambda d: d.accept())
-        pg.goto(URL.replace('index.html', path)); pg.wait_for_load_state('networkidle')
-        pg.evaluate('localStorage.clear()'); pg.reload(); pg.wait_for_load_state('networkidle')
-        ok = pg.evaluate("""async (s) => { await document.fonts.ready;
-            await document.fonts.load("15px 'BIZ UDPGothic'", s);
-            await document.fonts.load("500 15px 'IBM Plex Mono'", "0.12");  // 最初の画面に等幅の数字が無いことがあるので先に読む
-            return [document.fonts.check("15px 'BIZ UDPGothic'", s), document.fonts.check("500 15px 'IBM Plex Mono'", "0.12")]; }""", probe)
-        assert all(ok), f'フォント未読込: {ok}'
+    for path, prefix in [('index.html', ''), ('en/index.html', 'en-')]:
+        pg = open_at(b, path)
         pg.click('nav.tabs button[data-tab=analysis]')
         pg.click('#sampleTaguchi'); pg.wait_for_timeout(1200)
         pg.click('#themeBtn'); pg.click('#themeBtn'); pg.click('#themeBtn')
